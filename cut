@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+for side in "$@";do
+  if [ "$side" = p ];then ratio=Portrait;name='9×16';else ratio=Landscape;name='16×9';fi
+  for i in {0..6};do test -s "neg-$side$i.mp4";echo "file 'neg-$side$i.mp4'";done > "$side.list"
+  mkdir -p "${OUT:-delivery}"
+  for sound in master field;do
+    suf='';desc='Original score'
+    if [ "$sound" = field ];then suf='_ASMR';desc='Station sounds only';fi
+    out="${OUT:-delivery}/Kulaura_${ratio}${suf}.mp4"
+    ffmpeg -loglevel error -nostdin -y -f concat -safe 0 -i "$side.list" -i "$sound.wav" -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -ar 48000 -ac 2 \
+      -metadata title="ট্রেন চলে গেলে • After the Train | Kulaura • $name" -metadata comment="$desc • Winter at Kulaura Junction" \
+      -metadata:s:a:0 language=und -movflags +faststart -video_track_timescale 24000 "$out"
+    ffprobe -loglevel error -show_entries 'stream=codec_name,width,height,duration,nb_frames:format=size,duration' -of csv=p=0 "$out"
+  done
+done

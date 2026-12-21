@@ -1,0 +1,1 @@
+g++ gate.cpp -o gate -std=c++17 -O3 -l:libEGL.so.1 -l:libGLESv2.so.2

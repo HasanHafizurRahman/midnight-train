@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export OMP_WAIT_POLICY=PASSIVE LP_NUM_THREADS=4
+cuts=(0 168 312 456 606 684 816 1008)
+strides=(5 1 2 3 2 3 7)
+for shot in "${@}"; do
+  side=${shot:0:1}
+  i=${shot:1}
+  c=${strides[$i]}
+  w=${LENGTH:-1920}; h=$((9*w/16))
+  if [ "$side" = p ];then w=$h;h=${LENGTH:-1920}; fi
+  first=${cuts[i]}; final=${cuts[i+1]}; len=$((final-first))
+  vfilter='scale=1920:1080:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p,setsar=1,unsharp=5:5:0.24:3:3:0'
+  if [ "$side" = p ];then vfilter=${vfilter/1920:1080/1080:1920};fi
+  if [ "$i" = 6 ];then vfilter="$vfilter,fade=t=out:start_frame=104:nb_frames=40";fi
+  echo "Starting $shot $(date +%T)"
+  FILM=1 CACHE=${STRIDE:-$c} ./film "$w" "$h" "$first" "$((final-1))" 2>"$shot-log" | ./gate "$w" "$h" "$first" "$len" 2>"$shot-gl" | ffmpeg -v error -nostdin -y -threads 1 -f rawvideo -pix_fmt rgb24 -s "${w}x${h}" -framerate 24 -i - -filter_threads 1 -vf "$vfilter" -color_primaries bt709 -colorspace bt709 -color_trc bt709 -c:v libx264 -profile:v high -level:v 4.1 -threads 3 -preset veryfast -crf 15 -g 96 -x264-params 'aq-mode=3:aq-strength=0.76' -an "tmp-$shot.mp4"
+  test "$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 "tmp-$shot.mp4")" = "$len"
+  mv "tmp-$shot.mp4" "roll-$shot.mp4"
+  tail -1 "$shot-log"
+done

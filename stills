@@ -1,0 +1,12 @@
+#!/bin/bash
+set -e
+export OMP_WAIT_POLICY=PASSIVE LP_NUM_THREADS=5
+side=$1;long=$2;shift 2
+h=$((long*9/16));w=$long;if [ "$side" = p ];then w=$h;h=$long;fi
+./film $w $h "$@" 2>$side-log
+for f in "$@";do
+ k=$(awk -v t=$f 'BEGIN{print int(t*24)}')
+ ./gate $w $h $k 1 < s$f.raw 2>gl.log|ffmpeg -v error -y -threads 1 -f rawvideo -pix_fmt rgb24 -s ${w}x${h} -i - -filter_threads 1 -frames:v 1 -q:v 2 "$side$f.jpg"
+ rm s$f.raw
+done
+cat $side-log
