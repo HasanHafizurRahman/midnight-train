@@ -1,17 +1,20 @@
 #pragma once
 // Bias-cut scarf fastened under the jaw. The cloth grows outwards from the facial opening.
 // The crown follows head pitch. The gathered lower wrap instead meets the shoulder line.
-M henna(0x702a2a,WRAP),umber(0x44191e,WRAP),brickScarf(0x79302c,WRAP),threadScarf(0x954032,WRAP);
+M henna(0x702a2a,WRAP,-1),umber(0x44191e,WRAP,-1),brickScarf(0x79302c,WRAP,-1),threadScarf(0x954032,WRAP,-1);
 void headscarf(V f,Basis faceB,V collar,Basis body,float bow,float wave){
  // Forehead, temples, cheeks and chin, in head-local millimetres.
- const float line[][5]={{0,0,75,88,0},{.14,32,61,83,0},{.26,49,42,71,0},{.4,61,16,50,0},{.51,64,-9,46,0},{.625,61,-37,50,0},{.743,52,-66,60,0},{.855,39,-92,73,0},{.934,20,-107,91,0},{1.f,0,-111,93,0}};
+ // C1-rounded forehead plateau eliminates the top-center V peak while showing soft parted hair.
+ const float line[][5]={{0,0,76.5f,88.f,0},{.09f,22.f,73.5f,85.5f,0},{.19f,42.f,58.f,78.f,0},{.30f,54.f,39.f,68.f,0},{.42f,62.f,15.f,49.f,0},{.53f,64.2f,-10.f,46.f,0},{.64f,61.f,-38.f,50.f,0},{.755f,51.5f,-67.f,60.f,0},{.86f,38.f,-92.f,73.f,0},{.94f,19.f,-106.f,90.f,0},{1.f,0,-110.f,92.f,0}};
  auto at=[&](float x,float y,float z){return f+faceB(x,y,z)*.001f;};
  auto surface=[&](float a,float t,float R){
   float q=acosf(cosf(a))/pi,s=sin(a),c=cos(a);
   float x0=profile(line,q,1)*(s>0?1:-1),y0=profile(line,q,2),z0=profile(line,q,3);
-  float w=bellcurve((q-.053f)/.072f);
-  float pleat=(1.1f+2.7f*S(.45f,.929f,q))*sin(19.3f*a+1.6f*t+4.25f*s)*(1.f-t);
-  float back=sin(pi*t),extra=R+pleat;
+  float w=bellcurve(q/.13f);
+  // Subtle natural drapery pleats concentrated toward the cheek & jaw gather.
+  float pleat=(1.15f+2.65f*S(.44f,.929f,q))*sin(18.7f*a+1.65f*t+4.1f*s)*(1.f-t);
+  float ripple=.65f*sinf(9.2f*a-6.4f*t+.8f)*sinf(pi*t);
+  float back=sin(pi*t),extra=R+pleat+ripple;
   float start=S(.0f,.284f,t);
   float angle=1.571f*sat((t-.28f)/.72f);
   float x=mix(x0,(94.f+extra)*s,start)*cosf(angle);
@@ -24,23 +27,24 @@ void headscarf(V f,Basis faceB,V collar,Basis body,float bow,float wave){
   x*=1.f+.025f*c;
   return at(x,y,z);
  };
- patch(82,37,[&](float u,float t){return surface((u-.5f)*tau,t,0);},[&](float u,float v){
+ patch(96,44,[&](float u,float t){return surface((u-.5f)*tau,t,0);},[&](float u,float v){
   float a=(u-.5f)*tau;
   float fold=sin(2.4f*sin(a*.98f)+v*17.4f+1.97f*a);
-  return henna*(.97f+.129f*fold+.075f*cosf(a*12.17f+13*v));
+  return henna*(.98f+.085f*fold+.048f*cosf(a*12.17f+13*v));
  },true);
- // An overlapping hem and soft stitched line follow the face.
- patch(82,7,[&](float u,float t){return surface((u-.5f)*tau,.119f*t,1.7f+1.9f*sinf(pi*t));},
- [&](float u,float t){return t>.83?umber*.84f:brickScarf;},true);
- strand(74,[&](float v){return surface((v-.5f)*tau,.008f,2.4f);},.0013,.0013,umber,4);
- strand(66,[&](float v){return surface((v-.5f)*tau,.031f,3.6f);},.00056,.00062,threadScarf,4);
+ // Softly turned overlapping hem and delicate double-row running stitch.
+ patch(96,9,[&](float u,float t){return surface((u-.5f)*tau,.122f*t,1.5f+2.05f*sinf(pi*t));},
+ [&](float u,float t){return t>.84f?umber*.86f:brickScarf*(.94f+.09f*sinf(pi*t));},true);
+ strand(84,[&](float v){return surface((v-.5f)*tau,.008f,2.35f);},.00125f,.00125f,umber,5);
+ strand(76,[&](float v){return surface((v-.5f)*tau,.026f,3.52f);},.00046f,.00050f,threadScarf,4);
+ strand(76,[&](float v){return surface((v-.5f)*tau,.046f,3.38f);},.00038f,.00040f,threadScarf*.88f,4);
  // Unsymmetrical soft turns of fabric around the chin and nape.
  auto neck=[&](float a,float t,float extra){
   float x=sinf(a),z=cosf(a),front=max(0.f,z);
   float c=.42f*sq(front)+.15f*front;
   float b=.0131f*cosf(a-1.83f*t)+.0049f*sinf(4*a+1.379f*t);
   float roll=t*4.09f+.294f*sinf(a+.29f)+.226f*sinf(a*2.f-1.343f*t);
-  float fold=.0088f*sinf(roll*tau)+.004f*sinf(roll*12.56f);
+  float fold=.0084f*sinf(roll*tau)+.0038f*sinf(roll*12.56f)+.0019f*cosf(a*9.f+t*15.f)*sinf(pi*t);
   V pt=at((90+1000*(extra+.0032f*sin(a*9.7f)))*x,-25.f-68*front-21*z,(127+1000*extra)*z-17);
   V bottom=collar+body((.13f+.027f*t+.021f*sin(a+.1f)+extra)*x,.0154f-.13f*c-.022f*x-.026f*sq(front)+b,(.147f+.019f*front+extra)*z+.0055f);
   V q=mix(pt,bottom,t);
@@ -49,17 +53,17 @@ void headscarf(V f,Basis faceB,V collar,Basis body,float bow,float wave){
   q+=body.U*((-.038f*front+.012f*cosf(2*a+t*2.12))*sinf(pi*t));
   return q;
  };
- patch(77,54,[&](float u,float t){return neck(tau*(u-.5f),t,0);},
+ patch(88,60,[&](float u,float t){return neck(tau*(u-.5f),t,0);},
  [&](float u,float t){
     float a=tau*(u-.5f),v=t*4.09f+.294f*sinf(a+.29f)+.226f*sinf(a*2-1.343f*t);
-    return henna*(.798f+.264f*sinf(tau*v)+.131f*cosf(tau*v+.86f));
+    return henna*(.88f+.145f*sinf(tau*v)+.075f*cosf(tau*v+.86f));
  },true);
  for(int k=0;k<3;k++){
    auto rim=[&](float u,float v){
     float a=(u-.5f)*tau,t=.25f+.239f*k-.0447f*sinf(a*1.39f+k*.97f)+.134f*v;
-    return neck(a,t,.002f+.0071f*sinf(v*pi));
+    return neck(a,t,.002f+.0068f*sinf(v*pi));
    };
-   patch(64,6,rim,[&](float u,float v){return brickScarf*(.649f+.211f*cosf(pi*(v-.487f)));},true);
-   strand(49,[&](float u){return rim(u,.96f);},.0015,.0014,umber,5);
+   patch(72,7,rim,[&](float u,float v){return brickScarf*(.78f+.16f*cosf(pi*(v-.487f)));},true);
+   strand(56,[&](float u){return rim(u,.96f);},.00135f,.00125f,umber,5);
  }
 }

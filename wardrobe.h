@@ -88,12 +88,15 @@ void flats(V foot,Basis B,float heelLift){
    float s=cosf(tau*u),v=sinf(tau*u);
    return foot+B(.045f*v*(1+.166*s),t+.029*heelLift*(1-s),.047+.114*s);
  };
- strip(19,3,[&](float u,float v){return point(u,v*.017,0);},sandal,true);
- strip(21,6,[&](float u,float v){
+ strip(24,4,[&](float u,float v){return point(u,v*.017,0);},sandal,true);
+ strip(26,8,[&](float u,float v){
    float a=u*tau;
    return foot+B(.041f*sinf(a)*sinf(v*pi),.048f-.031*cosf(pi*v)+.027f*heelLift*(1-cosf(a)),.046+.104f*cosf(a)*sinf(v*pi));
  },sienna*.67,true);
- for(int i:{-1,1})rod(foot+B(.038*i,.02,.013),foot+B(.004,.076,.102),.0088,sandal,7,.0057);
+ for(int i:{-1,1}){
+   rod(foot+B(.038*i,.02,.013),foot+B(.004,.076,.102),.0088,sandal,8,.0057);
+   rod(foot+B(.039*i,.02,.056),foot+B(-.022*i,.064,.082),.0062,sandal*.92f,7,.0048);
+ }
 }
 
 // The wool has a woven selvage and two unequal ends. Its front edge follows her grip.
@@ -114,16 +117,13 @@ void blanket(V p,Basis B,float sway,float lean,float breath,float grip,float up)
   float pin=bellcurve((a-.339f)/.29f)*grip*bellcurve((v-.38f)/.35f);
   return p+B(sway-.01f+(x+fold)*side-.042f*pin, y+.018f*sin(5*a+v)+.026*pin,lean+(z+fold)*dir+.014f*chest-.013f*pin-.032f*chest*S(.25,.64,side)-v*v*swish*(.29f+.71f*rear));
  };
- patch(140,39,shawl,[&](float u,float v){
-   int ix=int(91.f*u);
-   float a=(.834f+.109f*cosf(164*u+3*v)+.057f*cosf(280*v+11*u));
-   if(v>.936f||v>.811f&&v<.847f)return M(0xb07955,WRAP)*(.612f+.26f*(ix%3==1));
-   if(v>.857f)return M(ix%3?0x52142b:0x923435,WRAP)*a;
-   return M(0x671c30,WRAP)*a;
- },true);
- for(float v:{.014f,.767f,.884f,.968f,1.f})strand(125,[&](float u){return shawl(u,v);},.0024f,.0023f,v==.767f?threadScarf:umber,5);
- for(int i=0;i<121;i++){
-   float f=(i+.51f)/121; V a=shawl(f,1);
-   rod(a,a+B(.008f*cos(i),-.028f-.012f*cosf(6*i),-.014f+.016f*sinf(2.7f*sec+6*f)),.0024,i%3?henna:threadScarf,5,.0012);
+ // Anti-aliased woven borders & diamond selvedge are shaded per pixel in textilelight.h (tex=-2).
+ strip(156,44,shawl,M(W,WRAP,-2),true);
+ for(float v:{.014f,.767f,.884f,.968f,1.f})strand(136,[&](float u){return shawl(u,v);},.0022f,.0021f,v==.767f?threadScarf:umber,5);
+ for(int i=0;i<141;i++){
+   float f=(i+.51f)/141; V a=shawl(f,1);
+   V tip=a+B(.008f*cos(i),-.029f-.012f*cosf(6*i),-.014f+.016f*sinf(2.7f*sec+6*f));
+   rod(a,tip,.0022f,i%3?henna:threadScarf,5,.0010f);
+   oval(a,W*.0027f,i%3?umber:threadScarf,5,4);
  }
 }

@@ -48,6 +48,7 @@ void portrait(V h,Basis B,bool male,float scale,float sadness){
  }
  float lowerLid=male?.81f*smile+.17f*still:.89f*smile+.54f*sorrow+.162f*pressure;
  float compress=male?.115f+.327f*beat(9.77,.421):pressure;
+ if(!male){womanOrigin=h;womanFront=D;womanRight=H;womanUp=U;}
  M derm(male?0x985f42:0xad7054,FACE,male?-2:-1);
  M hair(0x170f10,LOCKS),lash(0x241514,LIDS),crease(0x643527,LIDS),um(0x7f4235,LIDS);
  const float skull[][5]={{-111,6,72,59,1.02},{-108,19,84,35,1.023},{-101,31,91,16,.997},{-94,39,95,-2,.968},{-83,49,93,-23,.917},{-76,53,92,-32,.872},{-63,58.6,97,-48,.877},{-46,63.4,96,-69,.895},{-31,67.6,92,-91,.915},{-16,71,91,-102,.829},{0,70.3,86,-106,.833},{15,70.7,95,-107,.854},{24,71,94,-107,.919},{45,74.45,89,-104,.948},{60,73,85,-99,.983},{82,63,70,-89,1},{100,46,50,-64,1},{112,27,30,-39,1},{118,.02,-7,-7,1}};
@@ -100,14 +101,19 @@ void portrait(V h,Basis B,bool male,float scale,float sadness){
        z+=2.6f*bellcurve((y+73.f)/8)*bellcurve(x/16.f)*compress;
      }
      if(!male){
-       x*=1.f+.078f*bellcurve((y+78.f)/19)*S(24,52,r);
-       // Zygomatic lift, nasolabial furrow, soft tissue below the chin.
-       z+=bellcurve((r-32)/16.3f)*bellcurve((y+26.f-6.f*smile)/16.f)*(1.09f+2.87f*smile);
+       x*=1.f+.058f*bellcurve((y+78.f)/19)*S(24,52,r);
+       // Zygomatic lift, nasolabial furrow, oral commissures, columella & softly rounded chin.
+       z+=bellcurve((r-32)/16.3f)*bellcurve((y+26.f-6.f*smile)/16.f)*(1.22f+2.95f*smile);
        z-=smile*bellcurve((r-28.f)/4.46f)*bellcurve((y+47.f)/6.31f)*1.138f;
        z+=1.864f*bellcurve((y+78)/7.38f)*bellcurve(r/16.51f)*compress;
        z+=1.18f*bellcurve((y-9.f)/4.14f)*bellcurve((r-17.f)/9.0f)*sorrow;
        z-=line*1.147f+.84f*socket*bellcurve((y+11.42f)/3.154f);
-       z+=1.35f*socket*bellcurve((y+16.7f)/4.041f)+1.72f*bellcurve((r-37.f)/12.f)*bellcurve((y+61.f)/14.2f);
+       z+=1.35f*socket*bellcurve((y+16.7f)/4.041f)+1.15f*bellcurve((r-35.f)/13.f)*bellcurve((y+61.f)/14.f);
+       // Soft dorsal bridge contour, rounded alar wing wrap, septum & slight corner dimple.
+       z+=1.15f*bellcurve((y+6.f)/14.f)*bellcurve(x/6.2f);
+       z+=1.10f*bellcurve((r-11.2f)/3.8f)*bellcurve((y+34.5f)/4.2f);
+       z+=1.05f*bellcurve(x/2.5f)*bellcurve((y+36.5f)/3.4f);
+       z-=0.95f*bellcurve((r-23.5f)/3.4f)*bellcurve((y+57.5f)/3.6f);
        float under=S(52.f,73.f,y+8.f*S(36.f,64.f,r));
        float ears=S(49.f,72.f,r)*S(3.f,34.f,y);
        z-=(16.f*under+8.f*ears)*sat(c*1.47f);
@@ -119,7 +125,7 @@ void portrait(V h,Basis B,bool male,float scale,float sadness){
  auto at=[&](float x,float y,float lift=0.f){return get(asinf(clamp(x/prof(y,1),-.998f,.998f)),y,0)+D*(.001f*lift);};
  // Concentrate surface samples at mouth, nose and eyelids.
  int first=b->pt.size();
- strip(137,118,[&](float u,float v){float s=u*2-1;return get(pi*s*(.327f+.673f*s*s),-111.f+228.97f*v,0);},derm,true);
+ strip(145,126,[&](float u,float v){float s=u*2-1;return get(pi*s*(.327f+.673f*s*s),-111.f+228.97f*v,0);},derm,true);
  for(int j=first;j<(int)b->pt.size();j++){
    auto &v=b->pt[j]; V k=(v.p-h)*(1000.f/scale);
    v.u=dot(k,H); v.v=dot(k,U);
@@ -128,69 +134,125 @@ void portrait(V h,Basis B,bool male,float scale,float sadness){
   float span=male?29.72f:30.964f;
   float glance=12.38f*gaze;
   float eyebrowInner=still*2.1f+smile*.38f+6.62f*sorrow+.874f*beat(7.77,.67);
+  int eyeIdx=(male?2:0)+(i>0?1:0);
+  eyeState[eyeIdx]={gaze,down,blink,down,smile,sorrow,float(i)};
   auto eye=[&](float u,float v){
-    float rr=powf(max(.0001f,sinf(pi*u)),.817f);
-    float aperture=(male?8.25f:9.686f)-1.413f*lowerLid-.569f*still-1.235f*max(0.f,down)-.511f*compress;
+    float rr=powf(max(.0001f,sinf(pi*u)),.805f);
+    float aperture=(male?8.25f:9.72f)-1.413f*lowerLid-.569f*still-1.235f*max(0.f,down)-.511f*compress;
     float y=-1.91f+2.58f*u+i*.343f+rr*(-4.07f+1.13f*lowerLid+.16f*blink+v*aperture*(1-blink)-2.66f*down);
+    // True domed eyeball curvature with a subtle corneal bulge centered on the gaze direction.
+    float eu=(u-.449f-i*(gaze*.398f))*2.1f;
+    float ev=(v-.515f+down*.85f)*1.75f;
+    float dome=sqrtf(max(0.f,1.f-sq((u-.5f)*1.86f)-sq((v-.5f)*1.65f)));
+    float cornea=.62f*bellcurve((eu*eu+ev*ev)/.18f);
     if(male){
       y+=.47f+.78f*rr-.59f*sq(1-u)+.24f*sin(u*tau);
-      return at(i*(16.f+span*u),y,.38f+rr*(3.61f-.79f*sq(2*v-1)));
+      return at(i*(16.f+span*u),y,.28f+rr*2.45f+dome*1.55f+cornea*.65f);
     }
-    return at(i*(15.57f+span*u),y,1.36f+2.83f*rr-.27f*sq(2*v-1));
+    return at(i*(15.57f+span*u),y,1.08f+2.05f*rr+dome*1.38f+cornea*.58f);
   };
   if(blink<.976f){
-   patch(36,17,eye,[&](float u,float v){
-     float x=(u-.449f)*span-i*glance, y=((v*(1-blink)-.515f)*9.75f)+8.64f*down;
-     float d=sqrtf(x*x+y*y);
-     V col=rgb(0xe2c3b2)*(.686f+.31f*sinf(u*pi))*(1-.392f*sq(v));
-     if(male){
-       col=rgb(0xcdad92)*(.56f+.289f*sinf(u*pi))*(1-.581f*sq(v));
-       if(d<6.26f)col=mix(rgb(0x130f10),rgb(0x573122),S(2.74,3.4,d)*S(6.21,4.31,d)*(.95f-.54f*v));
-     }else if(d<6.01f)col=rgb(d<2.71f?0x100f0f:(d>5.51f?0x251618:0x522c1d))*(1.054f-.42f*v);
-     return M(col,GAZE);
-   });
+   // Per-pixel sclera, smooth limbal ring, radial iris fibers, pupil, caruncle & lid AO in skinlight.h.
+   strip(44,22,eye,M(W,GAZE,-10-eyeIdx),false);
    if(blink<.55f&&down<.33f){
     if(male){
-      V g=eye(.391f+i*glance/span,.69f-down*.54f)+D*.00038;
-      oval(g,{.00078,.00065,.00088},M(V(.96,.761,.554),EMIT),8,5);
+      V g=eye(.391f+i*glance/span,.69f-down*.54f)+D*.00048f;
+      oval(g,{.00072f,.00060f,.00060f},M(V(.98,.78,.58),EMIT),8,5);
+      V g2=eye(.56f+i*glance/span,.36f-down*.54f)+D*.00042f;
+      oval(g2,{.00034f,.00028f,.00030f},M(V(.36,.52,.66),EMIT),6,4);
     }else{
-    V gl=eye(.368f+i*glance/span,.681f-down*.542f)+D*.00098;
-    oval(gl,{.00114,.00112,.00105},M(V(.799,.629,.513),EMIT),7,5);}
+      V gl=eye(.372f+i*glance/span,.678f-down*.542f)+D*.00062f;
+      oval(gl,{.00095f,.00092f,.00072f},M(V(.92,.76,.62),EMIT),8,5);
+      V gl2=eye(.545f+i*glance/span,.38f-down*.542f)+D*.00048f;
+      oval(gl2,{.00042f,.00036f,.00036f},M(V(.38,.53,.66),EMIT),6,4);
+    }
    }
   }
   for(int k:{0,1}){
    auto lidBand=[&](float u,float v){
-    float w=sin(u*pi);return eye(u,k)+D*(w*(.00021f+.00089f*sinf(v*pi)-.00399f*v*v))+U*((k?1.f:-1.f)*v*w*(k?.0087f:.0054f)+.00021f);
+    float w=sin(u*pi);return eye(u,k)+D*(w*(.00021f+.00089f*sinf(v*pi)-.00385f*v*v))+U*((k?1.f:-1.f)*v*w*(k?.0086f:.0053f)+.00021f);
    };
-   patch(24,6,lidBand,[&](float u,float v){return M(mix(crease.col,derm.col,.314f+.639f*v),LIDS);});
-   strand(20,[&](float u){return lidBand(u,.025f)+D*.0012;},k?.00082f:.00041f,k?(male?.00118f:.00162f):.00053f,k?lash:um,5);
-   if(k)strand(18,[&](float u){return lidBand(.041f+.91f*u,.625f)+D*.00161;},.00054,.00041,crease,5);
+   patch(30,8,lidBand,[&](float u,float v){return M(mix(crease.col,derm.col,.28f+.68f*v),LIDS);});
+   // Delicate lash-line root strip.
+   strand(24,[&](float u){return lidBand(u,.025f)+D*.00095f;},k?.00046f:.00028f,k?(male?.00062f:.00082f):.00034f,k?lash:um,5);
+   // Subtle soft upper-lid fold (supratarsal crease) tucked naturally instead of a heavy wire.
+   if(k)strand(22,[&](float u){return lidBand(.045f+.90f*u,.59f)+D*.00095f;},.00029f,.00022f,crease*.92f,5);
+  }
+  // Individual curved tapered eyelashes fanning outward from upper and lower lid margins.
+  {
+   int nUpper=male?20:36,nLower=male?8:15;
+   for(int j=0;j<nUpper;j++){
+     float u=.065f+.90f*j/float(nUpper-1);
+     float rnd1=rnm(j*97+eyeIdx*173+11),rnd2=rnm(j*149+eyeIdx*211+23);
+     float env=S(.03f,.32f,u)*S(1.03f,.82f,u);
+     float length=(male?.0033f:.0050f)*(.62f+.48f*u+.14f*rnd1)*env;
+     float curl=(male?.24f:.48f)+.16f*rnd2;
+     V root=eye(u+.008f*(rnd1-.5f),1.f)+D*.00072f;
+     // Subtle natural clumping & outward sweep like real lashes.
+     float clump=sinf(j*1.7f)*.12f;
+     float fan=(u-.32f)*1.10f+clump+.14f*(rnd2-.5f);
+     V outDir=unit(D*(.90f-.16f*u)+H*(i*fan*.46f)+U*(.18f-.38f*blink));
+     V tipDir=unit(D*.34f+H*(i*fan*.52f)+U*(curl+.26f*u-.82f*blink));
+     V mid=root+outDir*(length*.54f);
+     V tip=mid+tipDir*(length*.54f);
+     strand(4,[&](float t){return bez(root,mid,tip,t);},male?.00024f:.00035f,.00007f,M(0x160e0e,LIDS),4);
+   }
+   for(int j=0;j<nLower;j++){
+     float u=.15f+.74f*j/float(nLower-1);
+     float rnd1=rnm(j*131+eyeIdx*89+37);
+     float length=(male?.0018f:.0024f)*(.65f+.40f*rnd1)*sinf(pi*clamp(u,0.f,1.f));
+     V root=eye(u,0.f)+D*.00062f;
+     float fan=(u-.42f)*.80f;
+     V mid=root+unit(D*.86f+H*(i*fan*.34f)-U*.44f)*(length*.54f);
+     V tip=mid+unit(D*.52f+H*(i*fan*.40f)-U*.72f)*(length*.50f);
+     strand(3,[&](float t){return bez(root,mid,tip,t);},male?.00015f:.00019f,.00005f,M(0x1c1211,LIDS),4);
+   }
   }
   if(!male){
-    // A thin wet line along the inner lid, with the station glint at its corner.
-    auto water=[&](float u){return eye(.096f+.808f*u,.027f)+D*.000943f+U*.00008f;};
-    strand(18,water,.000192f,.000257f,M(V(.466,.318,.211)*(.43f+.74f*sorrow),EMIT),4);
-    if(blink<.38f && t0>20.5f) oval(water(.31),V(.00075f,.00048f,.00064f),M(V(.491,.481,.467)*(.198f+sorrow),EMIT),6,4);
+    // A subtle wet lower waterline with a soft corner glint during emotional beats.
+    auto water=[&](float u){return eye(.10f+.80f*u,.027f)+D*.00072f+U*.00004f;};
+    strand(20,water,.00014f,.00018f,M(V(.44,.30,.20)*(.30f+.55f*sorrow),EMIT),4);
+    if(blink<.38f && t0>20.5f) oval(water(.26f),V(.00048f,.00032f,.00038f),M(V(.52,.49,.48)*(.18f+sorrow*.7f),EMIT),6,4);
   }
   auto lineBrow=[&](float u,float v){
-    float x=12.2f+u*41.4f;
-    float y=15.74f+eyebrowInner*sq(1-u)+5.44f*sin(3.186f*u)-4.63f*u+1.085f*i-.945f*smile+v*(male?6.6f:4.67f)*powf(1.011f-u,.673f);
-    if(male)y+=-2.31f-.89f*i-2.28f*sq(1-u)+1.38f*bellcurve((u-.712f)/.24f)+.43f*sin(19*u)+2.01f*v;
-    return at(i*x,y,1.34f+.39f*cosf(v*pi));
+    float uc=clamp(u,0.f,1.f);
+    float x=12.2f+uc*41.4f;
+    float thick=male?6.6f:(5.8f-.9f*uc);
+    float y=15.74f+eyebrowInner*sq(1-uc)+5.44f*sin(3.186f*uc)-4.63f*uc+1.085f*i-.945f*smile+v*thick*powf(max(.001f,1.011f-uc),.62f);
+    if(male)y+=-2.31f-.89f*i-2.28f*sq(1-uc)+1.38f*bellcurve((uc-.712f)/.24f)+.43f*sin(19*uc)+2.01f*v;
+    return at(i*x,y,1.05f+.34f*cosf(v*pi));
   };
-  patch(26,8,lineBrow,[&](float u,float v){return M(mix(lash.col,derm.col,.09f+.143f*sq(v)+.131f*rnm(int(978*u+34*v))),LIDS);});
-  for(int k=0;k<16;k++){
-   float v=k/17.f; strand(3,[&](float u){return lineBrow(v+.073f*u,-.15f+.84f*u)+D*.00051;},.00048,.00019,lash,4);
+  // Soft feathered skin-blended brow shadow bed so there are never bald gaps or sharp inner edges.
+  patch(30,8,lineBrow,[&](float u,float v){
+    float fade=S(0.f,.26f,u)*S(1.01f,.70f,u)*sinf(pi*clamp(v,0.f,1.f));
+    float mixHair=(male?.38f:.52f)*fade*(.85f+.15f*rnm(int(978*u+34*v)));
+    return M(mix(derm.col,lash.col,mixHair),LIDS);
+  });
+  // Stratified silky brow hairs following natural South Asian brow flow (soft feathered inner head).
+  int nBrow=male?72:136;
+  for(int k=0;k<nBrow;k++){
+    float baseU=.015f+.91f*(k+.5f)/float(nBrow);
+    float a=clamp(baseU+(rnm(23829+k*155+eyeIdx*71)-.5f)*.052f,.005f,.945f);
+    float b=.06f+.76f*rnm(k*43+378+eyeIdx*19);
+    float du=male?(.055f+.050f*a):(.036f+.064f*S(.05f,.40f,a));
+    float dv=male?(1.12f-.50f*a):mix(.74f,-.24f,S(.08f,.80f,a))*(.72f+.32f*rnm(k*29+13));
+    float headTaper=S(0.f,.16f,a)*.45f+.55f;
+    float bRad=(male?.00035f:.00039f)*headTaper*(1.f-.28f*S(.70f,1.f,a));
+    M bCol(k%5==0?0x2d1b16:(k%3==0?0x211412:0x170e0e),LOCKS);
+    strand(4,[&](float v){
+      return lineBrow(a+v*du,b-.18f+v*dv+.12f*sinf(v*pi))+D*.00068f;
+    },bRad,.00008f,bCol,4);
   }
   if(male){
-   for(int k=0;k<46;k++){
-     float a=.875f*rnm(23829+k*155),b=.33f*rnm(k+378);
-     strand(4,[&](float v){return lineBrow(a+v*(.057f+.054f*a),b-.28f+v*(1.31f-.58f*a)+.17f*sin(v*pi))+D*.00112;},.00037,.000064,hair,4);
-   }
    strand(23,[&](float v){return eye(.138f+.758f*v,.055f)+D*.00045f;},.00013f,.00016f,M(V(.342,.187,.119),EMIT),4);
   }
-  auto nostril=[&](float u,float v){return at(i*(7.47f+3.82f*cosf(tau*u)*v),-35.337f+1.36f*sinf(tau*u)*v+1.124f*cosf(tau*u)*v,1.537f);};
-  strip(17,4,nostril,M(0x371817,LIDS),true);
+  // Nostril openings tucked inside softly sculpted alar wings.
+  auto nostril=[&](float u,float v){return at(i*(7.55f+3.55f*cosf(tau*u)*v),-35.42f+1.42f*sinf(tau*u)*v+1.05f*cosf(tau*u)*v,1.10f);};
+  strip(18,5,nostril,M(0x281111,LIDS),true);
+  if(!male){
+    // Subtle flush alar crease rim blended gently into the nostril wing.
+    strand(12,[&](float u){float a=u*pi*1.08f-.04f;return at(i*(7.3f+4.25f*cosf(a)),-35.0f+2.05f*sinf(a)+.85f*cosf(a),.98f);},.00055f,.00042f,derm*.87f,5);
+  }
   if(male){
     auto ear=[&](float u,float v){
        float a=u*tau,co=cosf(a),si=sinf(a);
@@ -206,7 +268,7 @@ void portrait(V h,Basis B,bool male,float scale,float sadness){
     oval(loc(75.6f*i,-12,10),{.005,.0064,.005},M(0xa8694a,FINGERS),11,7);
    }
  }
- // Cupid's bow, two distinct lip volumes and a small parting during the inhale.
+ // Cupid's bow, two distinct lip volumes, central tubercle & recessed oral cavity backing.
  float corner=(male?23.1f:22.47f)+3.29f*smile-.914f*compress;
  float part=male?.97f*smile+.67f*beat(8.31,.622):.42f*smile+1.38f*beat(27.313,.512)+1.1f*beat(28.335,.435);
  float catchLip=male?.54f*beat(9.87,.52):.607f*beat(27.72,.331)*sinf(37.8f*t0)+.443f*beat(25.33,.594)*sin(24.83f*t0);
@@ -214,18 +276,47 @@ void portrait(V h,Basis B,bool male,float scale,float sadness){
   float r=abs(k),m=1.f-k*k;
   float base=-57.3f-.996f*bellcurve(k/.251f)+(-.791f+9.988f*smile-2.532f*still)*k*k+.834f*smile*k
      +catchLip*(1.f-k*k)+.297f*k+1.363f*compress*(1-k*k)+.41f*smile-.911f*sorrow;
-  float height=t>=0?4.83f+1.832f*bellcurve((r-.263f)/.164f):6.74f;
+  float tubercle=(t>=0)?.45f*bellcurve(r/.18f)*sinf(pi*t):0.f;
+  float pillow=(t<0)?.55f*bellcurve((r-.28f)/.26f)*sinf(pi*(-t)):0.f;
+  float height=t>=0?4.83f+1.95f*bellcurve((r-.263f)/.164f):6.82f;
   float y=base+height*m*(1-.225f*compress-.073f*smile)*t+copysignf(.5f*part*m,t);
-  if(male)return at(k*corner,y,.34f+m*(1.42f+.61f*(t<0)+1.38f*sinf(pi*abs(t))-1.13f*abs(t)-.62f*compress));
-  return at(k*corner,y,1.125f+m*(1.68f+.84f*(t<0)+2.17f*sinf(pi*abs(t))-.982f*abs(t)-.514f*compress));
+  if(male)return at(k*corner,y,.34f+m*(1.42f+.61f*(t<0)+1.38f*sinf(pi*abs(t))-1.13f*abs(t)-.62f*compress)+tubercle*.5f);
+  return at(k*corner,y,1.14f+m*(1.74f+.88f*(t<0)+2.24f*sinf(pi*abs(t))-.982f*abs(t)-.514f*compress)+tubercle+pillow);
  };
- for(int side:{-1,1})patch(32,7,[&](float u,float v){return lips(2*u-1,v*side);},[&](float u,float v){
-   return M(male?(side==1?0x673526:0x8a4939):(side==1?0x7d3930:0xa85445),MOUTH)*(.856f+.166f*v);
- });
- strand(31,[&](float u){float k=2*u-1;return .5f*(lips(k,.008)+lips(k,-.008))+D*.0006;},.00092,.00088,M(0x421d1d,LIDS),6);
+ // Upper lip (tex=-1) and lower lip (tex=-2) shaded per-pixel with micro-creases & moist sheen.
+ for(int side:{-1,1})strip(38,10,[&](float u,float v){return lips(2*u-1,v*side);},M(male?(side==1?0x693627:0x8c4b3a):(side==1?0x823b32:0xad5848),MOUTH,side==1?-1:-2),false);
+ // Dark oral cavity backing revealed smoothly whenever the lips slightly part during inhale/smile.
+ if(part>.08f){
+   strip(24,4,[&](float u,float v){
+     float k=(u-.5f)*1.72f;
+     return mix(lips(k,.04f),lips(k,-.04f),v)+D*(-.00055f);
+   },M(0x1f0b0b,MOUTH,-3),false);
+ }
+ strand(34,[&](float u){float k=2*u-1;return .5f*(lips(k,.008f)+lips(k,-.008f))+D*.00012f;},.00032f,.00028f,M(0x4a201e,LIDS),6);
  if(!male){
-    // Fine, slightly rounded wire rims and the curved temples disappearing behind the scarf.
-    M rim(0x6c4130,COPPER), light(0xb99466,COPPER);
+    // Soft parted dark hairline sweeping seamlessly behind the headscarf edge (no temple slivers).
+    auto foreheadArc=[&](float a,float v){
+      float s=sinf(a);
+      float partBias=.09f;
+      float arch=3.0f*bellcurve((a-partBias)/.17f);
+      float y=58.f-28.f*sq(s)+arch+v*32.f;
+      float extra=.75f+1.2f*v*(1.f-v)+.25f*sinf(a*19.f);
+      return get(a*.96f,y,extra);
+    };
+    strip(56,10,[&](float u,float v){return foreheadArc((u-.5f)*2.14f,v);},M(0x1b1212,LOCKS),false);
+    // Fine hair strands sweeping diagonally outward along the hairline contour (not stiff vertical sticks).
+    for(int j=0;j<42;j++){
+      float side=(j%2==0?1.f:-1.f);
+      float a=side*(.05f+.94f*(j/42.f));
+      float sway=sinf(sec*1.8f+j*.61f)*.0008f;
+      V root=foreheadArc(a,.32f);
+      V mid=foreheadArc(a+side*.09f,.10f)+B(sway*.5f,-.0012f,.0006f);
+      V tip=foreheadArc(a+side*.18f,.02f)+B(sway,-.0022f,.0002f);
+      M wCol(j%4==0?0x33221c:(j%3==0?0x251916:0x191110),LOCKS);
+      strand(5,[&](float t){return bez(root,mid,tip,t);},.00032f,.00007f,wCol,4);
+    }
+    // Fine rounded gold-wire rims, nose-pad arms, pearl nose pads, hinges & dark acetate ear tips.
+    M rim(0x6c4130,COPPER), light(0xc9a36f,COPPER), tipMat(0x2d1812,TIMBER), padMat(0xd9cab8,WAX);
     for(int s:{-1,1}){
       auto lens=[&](float a){
         float co=cosf(a),si=sinf(a);
@@ -233,15 +324,33 @@ void portrait(V h,Basis B,bool male,float scale,float sadness){
         float y=-3.14f+16.43f*copysignf(powf(abs(si),.82f),si)+1.63f*co;
         return loc(s*x,y,101.1f-.163f*x+.037f*y);
       };
-      strand(38,[&](float u){return lens(tau*u);},.00104f,.00104f,rim,6);
-      strand(22,[&](float u){return lens(.11f+2.711f*u)+D*.00055f+U*.00033f;},.00058f,.00047f,light,5);
+      strand(48,[&](float u){return lens(tau*u);},.00098f,.00098f,rim,7);
+      strand(28,[&](float u){return lens(.11f+2.711f*u)+D*.00050f+U*.00032f;},.00052f,.00042f,light,5);
+      // Delicate nose-pad arm curving from the inner rim to an oval nose pad on the nasal bridge.
+      V padRoot=lens(pi+.28f);
+      V padMid=loc(s*11.2f,1.2f,94.2f);
+      V padPos=at(s*9.4f,1.6f,.75f);
+      strand(8,[&](float u){return bez(padRoot,padMid,padPos,u);},.00042f,.00036f,light,5);
+      oval(padPos,{.0014f,.0034f,.0023f},padMat,8,6);
+      // Outer endpiece hinge bar, screw dot, metal temple arm & dark tortoiseshell ear tip.
       V hinge=lens(.267f);
-      oval(hinge,W*.0023f,light,7,5);
-      strand(12,[&](float u){return bez(hinge,loc(s*67,6,84),loc(73*s,0,-14),u);},.00186f,.00139f,rim,6);
-      for(int i=0;i<2;i++)strand(18,[&](float u){return at(s*(17.8f+26.9f*u),-7.12f-4.87f*i-6.37f*sinf(u*pi)+.677f*cosf(u*tau),.52f);},.000283f,.000195f,M(0x874f38,LIDS),4);
+      V endOuter=loc(s*60.2f,2.8f,90.5f);
+      rod(hinge,endOuter,.00165f,light,7,.00145f);
+      oval(hinge,W*.0020f,light,8,6);
+      oval(endOuter+U*.0017f,W*.00085f,rim,6,4);
+      auto temple=[&](float u){return bez(endOuter,loc(s*67.5f,5.6f,82.f),loc(73.f*s,-.2f,-14.f),u);};
+      strand(9,[&](float u){return temple(u*.58f);},.00148f,.00130f,rim,6);
+      strand(7,[&](float u){return temple(.55f+u*.45f);},.00155f,.00125f,tipMat,6);
     }
-    strand(10,[&](float u){return bez(loc(-9.8f,1.5f,99.f),loc(0,10.67f,107.7f),loc(9.8f,1.5f,99.f),u);},.00136,.00136,light,6);
-    oval(at(-12.64,-30.35,2.44),{.00168,.00167,.00149},finegold,8,6);return;
+    strand(12,[&](float u){return bez(loc(-9.8f,1.5f,99.f),loc(0,10.67f,107.7f),loc(9.8f,1.5f,99.f),u);},.00126f,.00126f,light,6);
+    // Bengali gold nose pin (bezel collar + warm bead + faint highlight glint).
+    V studPos=at(-12.64f,-30.35f,2.28f);
+    V studN=unit(D-.48f*H+.18f*U);
+    V studU=unit(cross(studN,Y)),studV=cross(studN,studU);
+    ring(studPos-studN*.0002f,studU,studV,.00145f,.00052f,finegold,14,6);
+    oval(studPos+studN*.00035f,{.00112f,.00112f,.00095f},finegold*1.25f,10,7);
+    oval(studPos+studN*.00105f+U*.00035f-H*.00025f,W*.00038f,M(V(1.0f,.84f,.58f),EMIT),6,4);
+    return;
  }
  #include "groom.h"
 }

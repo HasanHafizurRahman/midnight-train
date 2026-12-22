@@ -72,7 +72,16 @@ void woman(){
  float pitch=.172f-.106f*turn-.052f*relax-.393f*bowed+.011f*sinf(1.619*t)+.028f*beat(12.465,.553)-.077f*beat(7.463,.297);
  pitch+=.055f*S(32.04f,34.412f,cue)+.018f*pause-.036f*beat(25.756,.371)+.021f*beat(27.23,.294);
  Basis faceB(rot(-X,aim),pitch,-.039f*up+.018*sinf(t*.72)-.069f*closeup-.041f*beat(12.61,.43)+.043f*beat(27.491,.366));
- sculpt([&](float f){return mix(base,neck+Y*.036,f);},[](float f){return V(.053f+.012f*sq(1-f),.056f+.019f*sq(1-f));},H,9,14,sienna*.849);
+ // Anatomically sculpted neck with subtle sternomastoid ridges and suprasternal hollow.
+ patch(36,20,[&](float u,float f){
+  float a=tau*u,co=cosf(a),si=sinf(a);
+  V ax=unit(mix(H,faceB.H,f)),dir=unit(cross(Y,ax));
+  float tendon=.0026f*bellcurve((abs(si)-(.44f+.48f*f))/.16f)*max(co,0.f);
+  float hollow=-.0032f*bellcurve(f/.22f)*bellcurve(si/.25f)*max(co,0.f);
+  float rx=.051f+.014f*sq(1-f)+tendon;
+  float rz=.054f+.018f*sq(1-f)+tendon*.4f+hollow;
+  return mix(base,neck+Y*.036f,f)+ax*(si*rx)+dir*(co*rz);
+ },[&](float,float f){return sienna*(.78f+.14f*f);},true);
  trackFace[0]=face+faceB.F*.072f;
  portrait(face,faceB,false,1.004f,bowed);
  headscarf(face,faceB,base,B,bowed,up);

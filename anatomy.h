@@ -65,17 +65,37 @@ template<int N>float profile(const float (&table)[N][5],float t,int c){
 // Skin across the heel of the thumb, four independently bending fingers and tapered wrist.
 void hand(V wrist,V along,V thumbSide,float curl,float spread,M derm,float size,bool clasp=false,bool left=false){
  derm.k=FINGERS;
+ M nailMat(mix(derm.col,rgb(0xd4967d),.48f),FINGERS,-10);
  V up=unit(along),normal=unit(cross(thumbSide,up)),side=unit(cross(up,normal));
  if(left)normal=-normal;
  auto p=[&](float x,float y,float z){return wrist+(side*x+up*y+normal*z)*size;};
- // Taper at the carpus, heel of thumb and metacarpals.
- oval(wrist+up*(.006f*size),W*(.02191f*size),derm,16,9);
- strip(26,16,[&](float u,float v){
-  float x=.0204f+.014f*sinf(v*2.21f)+.005f*v;
-  float d=.0142f+.0061f*cosf(v*1.63);
+ // Taper at the carpus, heel of thumb (thenar eminence), dorsal tendons & MCP knuckles.
+   oval(wrist+up*(.004f*size),V(.0232f,.0195f,.0170f)*size,derm,18,10);
+ strip(34,22,[&](float u,float v){
+  // Taper softly at the wrist (v->0) and round gently into the knuckles (v->1) so there are no hard steps.
+  float wristBlend=.88f+.12f*S(0.f,.18f,v);
+  float topRound=1.f-.14f*sq(S(.84f,1.f,v));
+  float x=(.0230f+.0115f*sinf(v*2.18f)+.0045f*v)*wristBlend*topRound;
+  float d=(.0156f+.0048f*cosf(v*1.58f))*(.94f+.06f*wristBlend)*topRound;
   float a=u*tau;
-  float f=.0046f*bellcurve((v-.423f)*3.64f)*max(0.f,sinf(a));
-  return p((x+f)*sinf(a),v*(.0873f+.0061f*sinf(a)),.0039f*v*v+d*cosf(a)+f+.0042f*curl*v*v);
+  float sa=sinf(a),ca=cosf(a);
+  float f=.0048f*bellcurve((v-.423f)*3.64f)*max(0.f,sa);
+  // Subtle dorsal extensor tendons & four MCP knuckle domes across the back of the hand (ca < 0).
+  float backMask=sq(max(0.f,-ca));
+  float knuckleRow=bellcurve((v-.90f)/.085f)*backMask;
+  float tendonRow=S(.18f,.88f,v)*(1.f-S(.88f,1.02f,v))*backMask;
+  float knuckle=0,tendon=0;
+  float px=x*sa;
+  for(int i=0;i<4;i++){
+    float kx=(1.5f-i)*.01797f;
+    float g=bellcurve((px-kx)/.0065f);
+    knuckle+=.0018f*g*knuckleRow;
+    tendon+=.00088f*bellcurve((px-kx*(.62f+.38f*v))/.0042f)*tendonRow;
+  }
+  // Gently sculpted thenar eminence pad on the palm side.
+  float thenar=.0034f*bellcurve((v-.36f)/.24f)*bellcurve((sa-.58f)/.44f)*max(0.f,ca);
+  float off=knuckle+tendon;
+  return p((x+f)*sa,v*(.0873f+.0061f*sa),.0039f*v*v+(d+off)*ca+f+thenar+.0042f*curl*v*v-off*.35f*backMask);
  },derm,true);
  for(int i=0;i<4;i++){
    float turn=(i==0?.011f:i==1?.003f:i==2?-.004f:-.0118f);
@@ -92,36 +112,65 @@ void hand(V wrist,V along,V thumbSide,float curl,float spread,M derm,float size,
     return p(x+turn*spread*v,.0781f+.0021f*(1.f-i)+length*u,.0042f+.0044f*curl+length*k);
    };
    float thick=1.f-.042f*i;
-   auto radius=[&](float t){float d=(.01033f-.00372f*t+.0009f*bellcurve((t-.461f)/.09f)+.0005f*bellcurve((t-.763f)/.08f))*thick*size;return V(d,d*.928);};
-   sculpt(at,radius,side,14,9,derm);
-   oval(at(.052f),W*radius(.052f).x,derm,9,7);
-   oval(at(.992),W*radius(.989f).x,derm,9,7);
+   auto radius=[&](float t){
+     float pad=.00065f*bellcurve((t-.885f)/.09f);
+     float d=(.01033f-.00368f*t+.00095f*bellcurve((t-.461f)/.088f)+.00055f*bellcurve((t-.763f)/.078f)+pad)*thick*size;
+     return V(d,d*.924f);
+   };
+   sculpt(at,radius,side,16,11,derm);
+   oval(at(.052f),W*radius(.052f).x,derm,10,7);
+   oval(at(.992),W*radius(.989f).x,derm,10,7);
+   // Subtle glossy curved almond/squoval fingernail plate tucked cleanly on dorsal finger tip.
    V fingernail=unit(normal*cosf(d2)-up*sinf(d2));
-   strip(10,6,[&](float a,float f){
-    float v=.922f+.071f*cosf(tau*a)*f;
-    return at(v)+side*(.0052f*sinf(tau*a)*f*size*thick)-fingernail*(radius(v).y*(1.095f-.211f*sq(sinf(tau*a)*f)));
-   },M(mix(derm.col,rgb(0xcd896e),.458f),FINGERS),true);
+   strip(12,7,[&](float a,float f){
+    float widthCurve=sqrtf(max(.01f,sinf(pi*clamp(f*.86f+.08f,0.f,1.f))));
+    float arch=cosf((a-.5f)*1.42f);
+    float v=.815f+.142f*f;
+    return at(v)+side*((a-.5f)*.0098f*widthCurve*size*thick)-fingernail*(radius(v).y*(.97f+.08f*arch));
+   },nailMat,false);
+   // Soft cuticle collar along the base of the nail.
+   strand(7,[&](float a){
+    float v=.815f-.010f*sinf(a*pi);
+    return at(v)+side*((a-.5f)*.0088f*size*thick)-fingernail*(radius(v).y*.98f);
+   },.00038f*size,.00038f*size,derm*.74f,4);
    // Soft wrinkles at the proximal and distal interphalangeal joints.
    for(float t:{.471f,.762f}){
     V k=unit(at(t+.02)-at(t-.02)),q=unit(cross(side,k));
-    strand(5,[&](float v){float a=(v-.5f)*1.58f;return at(t)+side*(sinf(a)*radius(t).x)-q*(cosf(a)*radius(t).y*1.039f);},.00033,.00025,derm*.713f,4);
+    strand(6,[&](float v){float a=(v-.5f)*1.50f;return at(t)+side*(sinf(a)*radius(t).x)-q*(cosf(a)*radius(t).y*1.025f);},.00024f,.00018f,derm*.81f,4);
    }
  }
- if(left){
-   for(int j=0;j<3;j++){
-    // Palmar creases in the posed hand.
-    strand(12,[&](float u){
-      float x=(-.512f+u)*.056f;
-      float y=.066f-.014f*j+.006f*sinf(u*3.41f+j*1.96f);
-      float k=y/.0873f,Sx=x/(.0204f+.014f*sinf(k*2.21f)+.005f*k);
-      float d=.0142f+.0061f*cosf(k*1.63f);
-      return p(x,y,.0039f*k*k+d*sqrtf(sat(1.f-Sx*Sx))+.0042f*curl*k*k+.00042f);
-    },.00037f,.000148f,derm*.644f,4);
-   }
+ // Delicate palmar creases seated cleanly on the palm surface (including thenar offset).
+ for(int j=0;j<3;j++){
+  strand(14,[&](float u){
+    float x=(-.48f+u)*(.052f-.006f*j);
+    float y=.068f-.015f*j+.0055f*sinf(u*3.2f+j*1.85f);
+    float k=y/.0873f;
+    float xRad=.0230f+.0115f*sinf(k*2.18f)+.0045f*k;
+    float Sx=clamp(x/xRad,-.96f,.96f);
+    float ca=sqrtf(sat(1.f-Sx*Sx));
+    float d=.0156f+.0048f*cosf(k*1.58f);
+    float thenar=.0034f*bellcurve((k-.36f)/.24f)*bellcurve((Sx-.58f)/.44f)*ca;
+    return p(x,y,.0039f*k*k+d*ca+thenar+.0042f*curl*k*k+.00038f);
+  },left?.00030f:.00022f,left?.00012f:.00010f,derm*(left?.72f:.80f),4);
  }
- auto pt=[&](float v){return p(.017+.048f*v-.056f*v*v*curl,.021+.066f*v,.003+.022f*v+.024f*curl*v);};
- sculpt(pt,[&](float v){float r=(.0187f-.0109*v+.0012f*bellcurve((v-.628f)/.109f))*size;return V(r,r*.849f);},side,10,9,derm);
+ auto pt=[&](float v){return p(.011f+.053f*v-.056f*v*v*curl,.017f+.069f*v,.0005f+.023f*v+.024f*curl*v);};
+ auto trad=[&](float v){
+   float baseTuck=.86f+.14f*S(0.f,.18f,v);
+   float thenar=.0036f*bellcurve((v-.16f)/.22f);
+   float r=(.0189f-.0106f*v+thenar+.0013f*bellcurve((v-.628f)/.105f))*baseTuck*size;
+   return V(r,r*.856f);
+ };
+ sculpt(pt,trad,side,14,11,derm);
  oval(pt(1),W*(size*.00847f),derm,10,7);
+ // Thumbnail plate and subtle interphalangeal crease.
+ V tDir=unit(pt(.98f)-pt(.82f)),tSide=unit(cross(tDir,normal)),tBack=unit(cross(tSide,tDir));
+ strip(10,6,[&](float a,float f){
+  float wc=sqrtf(max(.01f,sinf(pi*clamp(f*.86f+.08f,0.f,1.f))));
+  float arch=cosf((a-.5f)*1.38f);
+  float v=.77f+.205f*f;
+  return pt(v)+tSide*((a-.5f)*.0118f*wc*size)-tBack*(trad(v).y*(.98f+.12f*arch));
+ },nailMat,false);
+ strand(6,[&](float v){float a=(v-.5f)*1.45f;return pt(.61f)+tSide*(sinf(a)*trad(.61f).x)-tBack*(cosf(a)*trad(.61f).y*1.02f);},.00024f,.00018f,derm*.81f,4);
 }
 V elbowIK(V s,V w,V out,float upper,float forearm){
  V l=w-s;float d=max(.018f,len(l));
@@ -137,11 +186,11 @@ void arm(V a,V e,V w,V right,M cloth,M derm,bool man){
  // Continuous arm sections. Guided biceps, elbow crease, lateral forearm bulge, narrowing wrist.
  auto top=[&](float t){return mix(a,e,t)+A*(.006*sinf(t*pi));};
  auto lower=[&](float t){return mix(e,w,t)+unit(cross(v,right))*(.008*sinf(t*pi));};
- sculpt(top,[&](float t){float r=scale*(.039+bellcurve((t-.27)/.41)*.017-.004*t);return V(r,r*.914);},right,12,13,derm);
- oval(e,W*(.04*scale),man?derm:M(0x66313b,CLOTH),12,7);
- sculpt(lower,[&](float t){float r=scale*(.035+.0067*bellcurve((t-.218)/.249)-.0136*S(.182,1,t));return V(r*1.09,r*.924);},right,14,16,derm);
+ sculpt(top,[&](float t){float r=scale*(.039+bellcurve((t-.27)/.41)*.017-.004*t);return V(r,r*.914);},right,16,18,derm);
+ oval(e,W*(.04*scale),man?derm:M(0x66313b,CLOTH),16,9);
+ sculpt(lower,[&](float t){float r=scale*(.035+.0067*bellcurve((t-.218)/.249)-.0136*S(.182,1,t));return V(r*1.09,r*.924);},right,18,20,derm);
  float cuff=man?.676f:.954f;
- patch(22,14,[&](float x,float y){
+ patch(28,16,[&](float x,float y){
    float t=mix(-.201f,cuff,y);
    float fold=1+.052f*sinf(x*tau*5+y*.72f)+.021*cosf(tau*(3.24*y-x*2.2));
    float r=((man?.066f:.074f)+.003f*sinf(t*11)-.019f*t+.003f*S(.91,1,y))*fold*scale*(.69f+.31f*S(-.214f,-.021f,t));
@@ -149,19 +198,26 @@ void arm(V a,V e,V w,V right,M cloth,M derm,bool man){
  },[&](float x,float y){return y>.879?(man?cloth*1.294:M(0x693036,CLOTH)):cloth;},true);
  if(!man){
    V r=unit(cross(right,v)),n=unit(cross(r,v));
-   patch(24,19,[&](float a,float b){
+   auto sleevePt=[&](float a,float b){
      float t=-.119f+.905f*b,ang=a*tau;
-     float w=(.055f+.0038f*sinf(4.6f*ang+2.27f*t)-.0111f*t+.0029f*cosf(11.f*t+ang))*(.96f+.049f*sinf(37*b+2.118f*ang));
-     return lower(t)+(r*cosf(ang)+n*sinf(ang))*w;
-   },[&](float a,float b){return M(W,SARI,-5);},true);
+     float wd=(.055f+.0038f*sinf(4.6f*ang+2.27f*t)-.0111f*t+.0029f*cosf(11.f*t+ang))*(.96f+.049f*sinf(37*b+2.118f*ang));
+     return lower(t)+(r*cosf(ang)+n*sinf(ang))*wd;
+   };
+   patch(30,22,sleevePt,[&](float a,float b){return M(W,SARI,-5);},true);
+   // Subtle woven blouse-cuff piping along the forearm hem.
+   strand(36,[&](float a){return sleevePt(a,.992f);},.0014f,.0014f,finegold*.78f,6);
  }
  if(!man){
+   // Smooth 5-bangle Bengali churi stack alternating burnished gold and deep red lac.
    V r=unit(cross(right,v)),n=unit(cross(r,v));
-   for(int j=0;j<3;j++){
-    float slide=S(26.511f,27.073f+.081f*j,playhead);
-    float settle=.003f*bellcurve((playhead-27.231f-j*.037f)*14.f);
-    float f=(.0177f+j*(.0081f-.00175f*slide)+.004f*dot(v,Y)+.003f*slide+settle)/.249f;
-    ring(lower(1-f),r,n,.028f+j*.00092f,j%3?.0027:.0039,j==1?carmin:finegold,17,5);
+   for(int j=0;j<5;j++){
+    float slide=S(26.511f,27.073f+.065f*j,playhead);
+    float settle=.0025f*bellcurve((playhead-27.231f-j*.032f)*14.f);
+    float f=(.0138f+j*(.0056f-.00115f*slide)+.0038f*dot(v,Y)+.0028f*slide+settle)/.249f;
+    float rad=.0276f+j*.00086f;
+    float thick=(j%2==0)?.0021f:.0030f;
+    M bm=(j%2==0)?finegold:carmin;
+    ring(lower(1-f),r,n,rad,thick,bm,34,10);
    }
  }
 }

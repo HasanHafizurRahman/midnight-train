@@ -84,7 +84,11 @@ void rider(){
  strip(64,5,[&](float u,float v){return mix(shirtPoint(tau*u,1.f),at(0,.259f,.027f),.53f*v);},shirt*.384f,true);
  for(float edge:{.96f,.982f,.995f})strand(68,[&](float u){return shirtPoint(tau*u,edge);},.0023f,.0023f,shirt*1.24f,6);
  strand(22,[&](float u){return shirtPoint(.017f,.569f+.411f*u)+F*.003f;},.007,.006,shirt*.684f,7);
- for(int i=0;i<3;i++)oval(shirtPoint(.023f,.672f+.113f*i)+F*.008f,{.0038,.0038,.0038},finegold*.298f,8,5);
+ for(int i=0;i<3;i++){
+   V bp=shirtPoint(.023f,.672f+.113f*i)+F*.008f;
+   oval(bp,{.0040f,.0040f,.0026f},finegold*.34f,12,6);
+   oval(bp+F*.0018f,{.0018f,.0018f,.0014f},shirt*.42f,8,4);
+ }
  for(int side:{-1,1}){
    V start=at(.155f*side,.215f+.021f*pose*(side<0),.021f+.016f*heart*(side>0));
    V w,e;

@@ -1,5 +1,10 @@
 #pragma once
 V sonOrigin,sonFront,sonRight,sonUp;
+V womanOrigin,womanFront,womanRight,womanUp;
+struct EyeState{
+ float gazeX=0,gazeY=0,blink=0,down=0,smile=0,sorrow=0,side=1;
+};
+EyeState eyeState[4];
 float whiskers(float x,float y,float z){
  auto f=[](float r){return expf(-sq(r));};
  float edge=-72.f+47.f*powf(sat(x/68.f),2.51f);
