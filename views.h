@@ -32,8 +32,10 @@ float windowAt(float t){
  float v=max(0.f,t-12.6f);
  return z+.229f*v*v-.159f*sq(max(0.f,v-9.f));
 }
+#include "motion.h"
 void direct(float t){
  if(track.empty())loadTrack();
+ if(!motionReady)bakeMotion();
  playhead=t;sec=acting(t)+26.f;
  carZ=windowAt(t)-hero;
  speed=(windowAt(t+.004f)-windowAt(t-.004f))*125.f;

@@ -26,7 +26,7 @@ void passengerArm(V a,V e,V w,V right,M cotton,M skin,int side){
  V aa=unit(cross(u,right*side+Y*.347f)),bb=unit(cross(aa,u));
  auto sleeve=[&](float angle,float y){
     float h=cosf(angle),s=sinf(angle),sideFold=.019f*S(.45f,1.f,y)*s;
-    float r=.0747f+.0062f*bellcurve((y-.36f)/.19f)-.009f*S(.47f,.96f,y);
+    float r=.0695f+.0052f*bellcurve((y-.34f)/.20f)-.009f*S(.47f,.96f,y);
     float fold=.00241f*sin(5*angle+y*2.71f)+.0028f*cos(4*angle-4.1f*y)
       +.00268f*sin(7*angle+2.44f*sin(y*5))+.0016f*cosf(angle*3.f+y*29.4f);
     r+=fold*S(.07f,.46f,y)+.00191f*bellcurve((y-.941f)/.019f);
@@ -75,14 +75,23 @@ void rider(){
     crease+=.0058f*axilla*sin(31*v+8*sa+4*heart)*bellcurve((v-.545f)/.36f)
       -.009f*bellcurve(pull*19)*bellcurve((v-.432f)/.32f)
       +.0036f*sin(37*v+10*sa+2.67f*ca+heart)*bellcurve((v-.211f)/.32f);
-    float r=.173f+.026f*S(.1f,.645f,v)-.122f*close+crease;
-    float u=(.104f+.017f*v-.039f*close+crease)*ca+.034f*v-.051f*(1-S(.18f,.66f,v));
-    float y=-.112f+v*.423f-.047f*sq(front)*close+.013f*pose*max(0.f,-sa)*v;
+    // Sloping trapezius shoulder line & crisp flat turned-down shirt collar (no inflated barrel or stacked rings).
+    float shoulderDrop=.024f*sq(sa)*S(.55f,.92f,v);
+    float r=.166f+.022f*S(.1f,.62f,v)-.116f*close+crease;
+    float u=(.100f+.015f*v-.036f*close+crease)*ca+.032f*v-.048f*(1-S(.18f,.66f,v));
+    float y=-.112f+v*.416f-shoulderDrop-.044f*sq(front)*close+.014f*pose*max(0.f,-sa)*v;
     return at(r*sa,y,u);
  };
  patch(103,62,[&](float u,float v){return shirtPoint(u*tau,v);},[&](float u,float v){return v>.956?shirt*.64f:shirt;},true);
- strip(64,5,[&](float u,float v){return mix(shirtPoint(tau*u,1.f),at(0,.259f,.027f),.53f*v);},shirt*.384f,true);
- for(float edge:{.96f,.982f,.995f})strand(68,[&](float u){return shirtPoint(tau*u,edge);},.0023f,.0023f,shirt*1.24f,6);
+ strip(64,5,[&](float u,float v){return mix(shirtPoint(tau*u,1.f),at(0,.256f,.025f),.53f*v);},shirt*.384f,true);
+ // Single crisp turned-down collar flap with fine edge stitching (replaces stacked rubber-band rings).
+ strip(68,6,[&](float u,float v){
+   float a=tau*u,sa=sinf(a),ca=cosf(a);
+   float frontDip=max(0.f,ca)*.018f;
+   V top=shirtPoint(a,.962f)+H*(sa*.004f*v)+F*(ca*.004f*v);
+   return top+Y*(-.026f*v-frontDip*v)+H*(sa*.015f*v)+F*(ca*.016f*v);
+ },shirt*1.08f,true);
+ strand(68,[&](float u){float a=tau*u,sa=sinf(a),ca=cosf(a);float fd=max(0.f,ca)*.018f;return shirtPoint(a,.962f)+Y*(-.024f-fd)+H*(sa*.018f)+F*(ca*.019f);},.0011f,.0011f,shirt*1.28f,5);
  strand(22,[&](float u){return shirtPoint(.017f,.569f+.411f*u)+F*.003f;},.007,.006,shirt*.684f,7);
  for(int i=0;i<3;i++){
    V bp=shirtPoint(.023f,.672f+.113f*i)+F*.008f;
@@ -105,11 +114,11 @@ void rider(){
      e=elbowIK(start,w,-Z*.957f+Y*.043f-X*.255f,.279f,.259f);
      V along=unit(Y*(-cosf(pose*pi))+.139f*X+Z*(.237f*late-.708f*sin(pose*pi)-.041f+.087f*bow));
      V thumb=unit(Z+X*(-.487f+.613f*S(31.f,37.f,t)+.134f*sweep));
-     hand(w,along,thumb,.084f+.086f*fatigue+.053f*bow+.022f*sweep,.698f-.29f*fatigue+.048f*sweep,derm,1.083f,false,true);
+     hand(w,along,thumb,.084f+.086f*fatigue+.053f*bow+.022f*sweep,.698f-.29f*fatigue+.048f*sweep,derm,1.083f,false,true,pose);
      trackHands[2]=w+along*.081f;
    }else{
-     // He presses the palm to his chest, then finds the window rail again.
-     V rail(1.423f,2.121f,z+.171f-.008f*S(33.f,36.68f,t));
+     // He presses the palm to his chest, then rests firmly on the window rail with natural contact.
+     V rail(1.423f,2.115f,z+.171f-.008f*S(33.f,36.68f,t));
      V press=at(.064f,.151f+.008f*bow,.169f-.004f*bow);
      w=bez(rail,at(.105f,.114f,.228f),press,heart);
      // Swivel the bend around the shoulder-wrist axis with the elbow

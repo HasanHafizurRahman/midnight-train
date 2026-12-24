@@ -71,7 +71,51 @@ V sky(V p,V d){
  return mix(V(.006,.026,.039),V(.001,.005,.021),S(.47f,.847f,w))*(.638f+.551f*noise(d*V(3,8,4)+V(sec*.017,0,0)));
 }
 float wetFace(V p){return S(.281,.588,noise(p*V(1.369,2,.83)+V(.145,12,.621)));}
-V tunnel(V o,V d,const Hit&h,bool bounce);
+V shade(V o,V d,const Hit&h,bool bounce);
+// Transparent curved optical spectacle lens reflection (zero shadow occlusion, zero faceting).
+V applyGlassesLens(V o,V d,float maxT,V baseCol){
+ if(!specLensReady)return baseCol;
+ V out=baseCol;
+ for(int s=0;s<2;s++){
+  const SpecLens &L=specLens[s];
+  float den=dot(d,L.fwd);
+  if(fabsf(den)<1e-4f)continue;
+  float tp=dot(L.c-o,L.fwd)/den;
+  if(tp<.02f||tp>=maxT)continue;
+  V q=o+d*tp-L.c;
+  float lx=dot(q,L.rt),ly=dot(q,L.up);
+  // Match portrait.h lens(a) superellipse boundary (exponent 1/0.82 -> 2/0.82 ≈ 2.439).
+  float nx=fabsf(lx)/L.rx,ny=fabsf(ly)/L.ry;
+  float se=powf(nx,2.44f)+powf(ny,2.44f);
+  if(se>1.00f)continue;
+  // Subtle dome curvature for realistic bent reflections of the passing carriage & night sky.
+  float dome=sqrtf(max(0.f,1.f-.35f*(lx*lx+ly*ly)/(L.rx*L.rx)));
+  V pL=o+d*tp+L.fwd*(.0028f*(dome-.75f));
+  V nL=unit(L.fwd+(L.rt*(lx/L.curveR)+L.up*(ly/L.curveR)));
+  if(dot(d,nL)>0)nL=-nL;
+  float NoV=sat(dot(-d,nL));
+  float F=study::fresnelDielectric(NoV,1.0f,1.52f);
+  float edgeMask=S(.72f,1.0f,se);
+  V refl=reflect(d,nL);
+  Hit secH;
+  V env=hit(pL+nL*.002f,refl,secH,.004f,95.f)?shade(pL+nL*.002f,refl,secH,true):sky(pL,refl);
+  // Soft warm carriage-window sweep mirrored on the glass surface.
+  float pass=1.f-S(20.4f,22.8f,playhead);
+  float winBand=windowSpill(pL+refl*.8f)*pass;
+  float winRefl=powf(sat(dot(refl,unit(V(-.92f,.18f,.35f)))),4.5f)*pass;
+  env+=V(.95f,.58f,.24f)*(.16f*winRefl+.08f*winBand);
+  // Faint cool platform sky band at upper lens edge.
+  env+=V(.18f,.30f,.42f)*S(-.1f,.65f,refl.y)*.18f;
+  // AR-coated faint green-cyan reflection tint mixed with neutral optical Fresnel.
+  V arTint=mix(W,V(.62f,1.0f,.88f),.30f);
+  float weight=clamp(F*.95f+.024f,.022f,.135f);
+  // Keep her iris crisp & dark underneath while adding convincing glass gleam + thin rim bevel.
+  out=out*(1.f-weight*.42f)+env*arTint*(weight*.92f);
+  out+=V(.16f,.19f,.20f)*edgeMask*(.10f+.20f*F);
+  break;
+ }
+ return out;
+}
 V shade(V o,V d,const Hit&h,bool bounce){
  auto&part=*h.s;
  const Tri&t=part.ix[h.k];M mat=part.mat[h.k];
@@ -324,5 +368,5 @@ V shade(V o,V d,const Hit&h,bool bounce){
   float strength=mat.k==WINDOW?.09f+.33f*F:mat.k==GLASS?.53f+.44f*F:mat.k==COPPER?.313f:mat.k==RAIL?.79f:.156f+.782f*F*F;
 out=mix(out,mirrored*(mat.k==RAIL?1.58f:1.031f),strength*wet);
  }
- return atmosphere(o,d,h.t,out);
+ return atmosphere(o,d,h.t,bounce?out:applyGlassesLens(o,d,h.t,out));
 }

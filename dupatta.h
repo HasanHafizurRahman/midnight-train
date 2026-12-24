@@ -17,14 +17,14 @@ void headscarf(V f,Basis faceB,V collar,Basis body,float bow,float wave){
   float back=sin(pi*t),extra=R+pleat+ripple;
   float start=S(.0f,.284f,t);
   float angle=1.571f*sat((t-.28f)/.72f);
-  float x=mix(x0,(94.f+extra)*s,start)*cosf(angle);
-  float y=mix(y0,-8.5f+(153.f+extra)*c,start)*cosf(angle)-.31f*t*161;
-  float z=mix(z0+R+3.6f*w+4.8f,-20.f,S(-.021,.46,t));
-  z-=134.f*sinf(angle);
-  z+=5.4f*cosf(t*10.7f+a*.58f)*back;
+  float x=mix(x0,(92.5f+extra)*s,start)*cosf(angle);
+  float y=mix(y0,-8.0f+(150.f+extra)*c,start)*cosf(angle)-.31f*t*159;
+  float z=mix(z0+R+3.5f*w+4.5f,-19.f,S(-.021,.46,t));
+  z-=133.f*sinf(angle);
+  z+=4.8f*cosf(t*10.7f+a*.58f)*back;
   x+=s*R*(1.f-start);
   y+=c*R*(1.f-start);
-  x*=1.f+.025f*c;
+  x*=1.f+.024f*c;
   return at(x,y,z);
  };
  patch(96,44,[&](float u,float t){return surface((u-.5f)*tau,t,0);},[&](float u,float v){
@@ -38,19 +38,23 @@ void headscarf(V f,Basis faceB,V collar,Basis body,float bow,float wave){
  strand(84,[&](float v){return surface((v-.5f)*tau,.008f,2.35f);},.00125f,.00125f,umber,5);
  strand(76,[&](float v){return surface((v-.5f)*tau,.026f,3.52f);},.00046f,.00050f,threadScarf,4);
  strand(76,[&](float v){return surface((v-.5f)*tau,.046f,3.38f);},.00038f,.00040f,threadScarf*.88f,4);
- // Unsymmetrical soft turns of fabric around the chin and nape.
+ // Refined natural drapery wrapping smoothly under the jaw & onto the collarbone (no puffy clay ring).
+ MotionSample ms=motionAt(playhead);
  auto neck=[&](float a,float t,float extra){
   float x=sinf(a),z=cosf(a),front=max(0.f,z);
-  float c=.42f*sq(front)+.15f*front;
-  float b=.0131f*cosf(a-1.83f*t)+.0049f*sinf(4*a+1.379f*t);
+  float c=.38f*sq(front)+.14f*front;
+  float b=.009f*cosf(a-1.83f*t)+.0038f*sinf(4*a+1.379f*t);
   float roll=t*4.09f+.294f*sinf(a+.29f)+.226f*sinf(a*2.f-1.343f*t);
-  float fold=.0084f*sinf(roll*tau)+.0038f*sinf(roll*12.56f)+.0019f*cosf(a*9.f+t*15.f)*sinf(pi*t);
-  V pt=at((90+1000*(extra+.0032f*sin(a*9.7f)))*x,-25.f-68*front-21*z,(127+1000*extra)*z-17);
-  V bottom=collar+body((.13f+.027f*t+.021f*sin(a+.1f)+extra)*x,.0154f-.13f*c-.022f*x-.026f*sq(front)+b,(.147f+.019f*front+extra)*z+.0055f);
+  float fold=.0052f*sinf(roll*tau)+.0024f*sinf(roll*12.56f)+.0016f*cosf(a*9.f+t*15.f)*sinf(pi*t);
+  V pt=at((82+1000*(extra+.0022f*sin(a*9.7f)))*x,-27.f-68*front-20*z,(117+1000*extra)*z-15);
+  V bottom=collar+body((.112f+.022f*t+.015f*sinf(a+.1f)+extra)*x,.012f-.115f*c-.016f*x-.020f*sq(front)+b,(.118f+.014f*front+extra)*z+.0035f);
   V q=mix(pt,bottom,t);
   V lateral=unit(mix(faceB.H*x+faceB.F*z,body.H*x+body.F*z,t));
-  q+=lateral*(sinf(t*pi)*(.018f+fold+(.0143f*t)*cosf(2*a)+.0098f*front));
-  q+=body.U*((-.038f*front+.012f*cosf(2*a+t*2.12))*sinf(pi*t));
+  q+=lateral*(sinf(t*pi)*(.0088f+fold+(.0062f*t)*cosf(2*a)+.0042f*front));
+  q+=body.U*((-.032f*front+.008f*cosf(2*a+t*2.12))*sinf(pi*t));
+  // Subtle edge flutter from the cold breeze on the lower scarf drape.
+  float flutter=t*t*(1.f-front*.5f);
+  q+=body.H*(ms.shawlX*.28f*flutter)+body.F*(ms.shawlZ*.24f*flutter);
   return q;
  };
  patch(88,60,[&](float u,float t){return neck(tau*(u-.5f),t,0);},

@@ -7,13 +7,20 @@ float greetAt(float t){return S(30.21f,31.121f,t)*(1.f-S(38.23f,40.65f,t));}
 float littleNod(float t){return bellcurve((t-32.93f)*3.1f);}
 float handToHeart(float t){return S(31.25f,32.464f,t)-S(34.52f,36.483f,t);}
 V seatAt(float t){
+ MotionSample ms=motionAt(playhead);
  float bend=.033f*greetAt(t)+.018f+.008f*sinf(1.238f*t);
- return V(1.181f+bend,2.114f,carZ+hero+.071f+.007f*sinf(.955f*t));
+ return V(1.181f+bend+ms.railVibX,2.114f+ms.railVibY,carZ+hero+.071f+.007f*sinf(.955f*t));
 }
 float nodAt(float t){return .171f*littleNod(t)+.068f*bellcurve((t-35.91f)*1.4f);}
-Basis bodyAt(float t){return Basis(rot(X,-.042f+.42f*S(31.6f,37.84f,t)));}
+Basis bodyAt(float t){
+ // Natural torso twist leaning slightly toward her as the window aligns, then settling.
+ float twist=-.075f+.10f*greetAt(t)+.40f*S(31.8f,38.0f,t);
+ return Basis(rot(X,twist));
+}
 V headAt(float t){
- return seatAt(t)+bodyAt(t)(.009f,.425f-nodAt(t)*.103f+.005*sinf(t*1.631),.091f+.031f*greetAt(t)+.017f*littleNod(t));
+ MotionSample ms=motionAt(playhead);
+ // Subtle vestibulo-ocular damping keeps head slightly steadier than the jolting carriage floor.
+ return seatAt(t)+bodyAt(t)(.009f-ms.railVibX*.35f,.425f-nodAt(t)*.103f+.005f*sinf(t*1.631f)-ms.railVibY*.42f,.091f+.031f*greetAt(t)+.017f*littleNod(t));
 }
 Basis lookAt(float t){
  float look=.772f*atan2f(carZ+hero-1.622f,1.372f)-.056f+.043f*littleNod(t);
@@ -40,19 +47,21 @@ void woman(){
  float give=S(27.99f,29.33f,cue)-.44f*S(32.4f,34.93f,cue);
  float turn=S(33.75,39.88,t),relax=S(43.365,48.61,t);
  float up=sat(offer*(1.f-.06f*beat(7.61,.559)-.101f*S(11.4,15.03,cue)-.097f*S(19.75,23.9,cue)+.039f*pause)*(1.f-reached));
- float wave=reply(t)+.196f*bellcurve((cue-12.85f)*3.369f)-.337f*bellcurve((cue-13.49f)*3.56f)+.21f*bellcurve((cue-14.11f)*2.64f);
- wave+=(.028f*sinf(cue*18.49f)+.020f*cosf(cue*26.76f)+.053f*sinf(cue*6.17f))*up;
+ MotionSample ms=motionAt(playhead);
+ float wave=ms.armPend;
  float closeup=S(25.99f,27.39f,cue);
  float bowed=.062f*S(23.91f,25.58f,cue)+.272f*S(26.064f,26.998f,cue)-.112f*S(27.02f,27.49f,cue)+.77f*S(27.675f,29.24f,cue)-.916f*S(31.17f,34.284f,cue);
  float breath=(.67f*sinf(1.57*t+.219f*sinf(1.93*t))+.228f*sinf(2.23*t))*(1-.814f*closeup)+1.66f*gather-1.094f*give+.29f*beat(27.86,.101);
- float tilt=.897f+.392f*turn-.189f*(1.f-S(31.31f,35.67f,t))+.082f*relax-.767f*(1.f-S(26.9f,31.027f,t));
+ // Subtle contrapposto weight shift & ribcage counter-twist (feet stay grounded on platform).
+ float tilt=.897f+.392f*turn-.189f*(1.f-S(31.31f,35.67f,t))+.082f*relax-.767f*(1.f-S(26.9f,31.027f,t))-.085f*up;
  Basis B(rot(-X,tilt));
- V D=B.F,H=B.H;
- float lean=.022+.015f*up+.039f*bowed+.014f*beat(12.97,.54);
- float shift=.012f*sinf(.713f*t)+.017f*up-.013f*bowed+.007f*wave;
+ V D=B.F,H=B.H,U=B.U;
+ float heavySettle=.014f*S(23.2f,29.4f,cue);
+ float lean=.022f+.018f*up+.042f*bowed+.014f*beat(12.97,.54)+.012f*gather-.010f*give;
+ float shift=.018f*sinf(.68f*t)+.024f*up-.016f*bowed+.008f*wave;
  V p(2.584f,pl+.0015f,1.584f);
  womanAt=p;
- auto q=[&](float x,float y,float z){return p+B(x+shift,y+.005*breath,z+lean);};
+ auto q=[&](float x,float y,float z){return p+B(x+shift,y+.005f*breath-heavySettle*S(.35f,1.1f,y),z+lean);};
  state=4325;
  for(int s:{-1,1}){
    float lift=wt*max(0.f,-s*sinf(ph));
@@ -72,61 +81,107 @@ void woman(){
  float pitch=.172f-.106f*turn-.052f*relax-.393f*bowed+.011f*sinf(1.619*t)+.028f*beat(12.465,.553)-.077f*beat(7.463,.297);
  pitch+=.055f*S(32.04f,34.412f,cue)+.018f*pause-.036f*beat(25.756,.371)+.021f*beat(27.23,.294);
  Basis faceB(rot(-X,aim),pitch,-.039f*up+.018*sinf(t*.72)-.069f*closeup-.041f*beat(12.61,.43)+.043f*beat(27.491,.366));
- // Anatomically sculpted neck with subtle sternomastoid ridges and suprasternal hollow.
- patch(36,20,[&](float u,float f){
+ // Anatomically sculpted neck with sternomastoid ridges, suprasternal hollow & subtle swallow wave.
+ float swallow=S(27.85f,28.15f,cue)*(1.f-S(28.65f,29.05f,cue));
+ float swallowY=.78f-.56f*S(27.90f,28.82f,cue);
+ womanSwallow=swallow;
+ patch(36,24,[&](float u,float f){
   float a=tau*u,co=cosf(a),si=sinf(a);
   V ax=unit(mix(H,faceB.H,f)),dir=unit(cross(Y,ax));
   float tendon=.0026f*bellcurve((abs(si)-(.44f+.48f*f))/.16f)*max(co,0.f);
   float hollow=-.0032f*bellcurve(f/.22f)*bellcurve(si/.25f)*max(co,0.f);
+  float larynx=.0031f*swallow*bellcurve((f-swallowY)/.14f)*bellcurve(si/.30f)*max(co,0.f);
   float rx=.051f+.014f*sq(1-f)+tendon;
-  float rz=.054f+.018f*sq(1-f)+tendon*.4f+hollow;
+  float rz=.054f+.018f*sq(1-f)+tendon*.4f+hollow+larynx;
   return mix(base,neck+Y*.036f,f)+ax*(si*rx)+dir*(co*rz);
  },[&](float,float f){return sienna*(.78f+.14f*f);},true);
  trackFace[0]=face+faceB.F*.072f;
  portrait(face,faceB,false,1.004f,bowed);
  headscarf(face,faceB,base,B,bowed,up);
  float gatherShawl=S(24.39f,26.06f,cue)-.19f*S(27.19f,29.5f,cue);
- blanket(p,B,shift,lean,breath,gatherShawl,up);
+ // Compute right-hand shawl grip target first so radiating pinch folds lock directly onto her fingertips.
+ V gripWrist=q(.081f-.052f*gatherShawl,1.079f+.12f*gatherShawl,.246f-.027f*gatherShawl);
+ blanket(p,B,shift,lean,breath,gatherShawl,up,gripWrist);
+ // Cold-night trapezius hunch on inhale/gather, relaxing downward on exhale.
+ float hunch=.019f*gather-.015f*give;
+ float raiseU=S(4.12f,5.75f,cue);
+ float lowerU=S(24.05f,27.65f,cue);
+ float wPose=raiseU*(1.f-lowerU);
  for(int s:{-1,1}){
   bool pole=s>0;
-  V shoulder=q(.166f*s-.003f*give,1.312f+.023f*up*(s<0)-.014*closeup+.004f*breath+.006*gather-.023f*give+.006f*wave*(s<0),.004+.026*closeup+.015f*give);
+  float clavLift=s<0?.026f*up:0.f;
+  V shoulder=q(.158f*s-.003f*give,1.310f+clavLift-.012f*closeup+.004f*breath+hunch+(s<0?.007f*ms.armLift:0.f),.004f+.024f*closeup+.015f*give+.008f*gather);
   V wrist;
   if(pole){
-   wrist=q(.081f-.052f*gatherShawl,1.079f+.12f*gatherShawl,.246f-.027f*gatherShawl);
+   wrist=gripWrist;
   }else{
-   float crossfade=S(.021,.913,up);
-   V low=q(-.119f,.986f-.009f*bowed,.137f-wt*gait*.053f);
-
-   V high=q(-.033f+.033f*wave-.193f*S(9.78f,11.932f,cue)-.136f*S(15.45f,18.71f,cue),1.446f+.027f*sinf(2.82f*t)*bellcurve((t-32.7f)*.403f)+.014f*wave,.379f+.009f*cosf(t*1.581)+.043f*S(33.9f,38.6f,t));
-   wrist=mix(low,high,crossfade)+D*(.138f*sinf(crossfade*pi))-H*((.057f+.085f*relax)*sinf(crossfade*pi));
-   float u=closeup;
-   V rest=q(-.111f+.032f*grip,.98f+.076f*grip,.191f);
-   V halfway=q(-.163,1.093,.342);
-   if(u>.00001f)wrist=bez(wrist,halfway,rest,u);
+   // Single-arc raise (Shot 15 -> Shot 6), pendulum-led wave (Shots 6/13/9), single-arc lower (Shot 10 -> rest).
+   V low=q(-.132f,1.015f-.008f*bowed,.195f);
+   float driftOut=-.068f*S(9.6f,12.2f,cue)-.040f*S(15.2f,19.0f,cue);
+   float fatigueDrop=-.052f*S(15.5f,23.8f,cue);
+   float pendX=.075f*ms.armPend;
+   float pendY=-.015f*ms.armPend*ms.armPend+.014f*ms.armLift;
+   float pendZ=.012f*ms.armLift-.006f*ms.armPend;
+   V high=q(-.135f+driftOut+pendX,
+            1.438f+fatigueDrop+pendY+.008f*sinf(t*1.12f),
+            .335f+.008f*cosf(t*1.45f)+.022f*S(12.0f,18.0f,cue)+pendZ);
+   V raiseMid=q(-.225f,1.210f,.355f);
+   wrist=bez(low,raiseMid,high,raiseU);
+   V rest=q(-.128f+.020f*grip,1.002f+.036f*grip,.232f);
+   V lowerMid=q(-.238f,1.255f,.365f);
+   if(lowerU>.00001f)wrist=bez(wrist,lowerMid,rest,lowerU);
   }
-  V poleVec=H*(s*.649f)-D*(.281f+.64f*(s>0))-Y*(.792f+.73f*up);
-  poleVec+=H*(closeup*s*.209f)+D*(.426f*closeup+.061f*gather);
-  if(!pole)poleVec+=H*(-.495f-.385f*up)+D*(.268f+.136f*up);
-
-  if(pole)poleVec=H*.85f+D*.63f-Y*.84f;
-  V elbow=elbowIK(shoulder,wrist,poleVec,.277,.246);
-  if(!pole){
-   V guide=q(-.212f+.019f*grip,.999f-.023f*give,.077f);
-   elbow=mix(elbow,guide,.396f*closeup);
-
+  // Smooth poleVec inside elbowIK preserves exact 0.277m / 0.246m bone lengths across all 42s.
+  V poleVec;
+  if(pole){
+   poleVec=H*.56f+D*.46f-Y*.96f;
+  }else{
+   V poleLow=H*(-.58f)-D*.22f-Y*1.05f;
+   V poleWave=H*(-.44f+.14f*ms.armPend)+D*(.56f+.06f*ms.armLift)-Y*1.10f;
+   V poleRest=H*(-.62f)-D*.12f-Y*1.10f;
+   poleVec=mix(mix(poleLow,poleWave,wPose),poleRest,lowerU);
   }
-  trackHands[(s+1)/2]=wrist+unit(wrist-elbow)*.033f;
+  V elbow=elbowIK(shoulder,wrist,poleVec,.277f,.246f);
+  V fa=unit(wrist-elbow);
+  trackHands[(s+1)/2]=wrist+fa*.033f;
   arm(shoulder,elbow,wrist,H,M(W,SARI,-3),sienna*.943,false);
   if(!pole)silktrail(elbow,wrist,shoulder,B,up);
-  if(pole)hand(wrist,-.81f*H+Y*.581f-D*.075f,Y+D*.41f,.582f+.214f*grip,.19,sienna,.948,false);
+  if(pole)hand(wrist,-.81f*H+Y*.581f-D*.075f,Y+D*.41f,.62f+.24f*grip,.16f,sienna,.948f,true,false,0.f);
   else{
-   float k=S(.038,.883,up),tremor=.259f*wave-.093f*S(37.04,40.84,t)+.013f*sinf(14.196f*t)*up+.088f*pause-.036f*beat(25.382,.449);
-   V along=unit(H*((1-k)*.871f+tremor+.252f*k-.259f*k*S(10.f,11.98f,cue))+Y*(-.24f+1.25f*k)+D*(.426f*sinf(pi*k)+.175f*k+.123f*(1-k)));
-   along=unit(mix(along,H+D*.257+Y*.091,closeup)+D*(.661f*sinf(pi*closeup)));
-   along=unit(mix(along,-Y+.131f*D+H*.159f,leaving));
-   V side=unit(mix(unit(Y*(1.f-k)+H*(-k)+D*.671f),Y,closeup));
-   side=unit(mix(side,D,leaving));
-   hand(wrist,along,side,.343f-.237f*k+.246f*closeup+.293f*grip+.115f*S(21.541f,25.5f,cue)*(1-closeup),.11f+.63f*k+.074f*closeup,sienna*.919,.909f);
+   // True anatomical LEFT hand (left=true, det(side,up,normal) = -1): thumb points medially (+H) toward her face
+   // when palm faces forward (+D) toward the train window, and rotates smoothly inward (+H -> -D) at rest.
+   float openOut=S(11.5f,19.5f,cue);
+   V wavePalm=unit(D*.96f+H*mix(.24f,.04f,openOut)+U*.10f);
+   V restPalm=unit(H*.62f-D*.77f-U*.14f);
+   V palmRef=unit(mix(restPalm,wavePalm,wPose));
+   V n0=palmRef-fa*dot(palmRef,fa);
+   if(len(n0)<.01f)n0=D-fa*dot(D,fa);
+   n0=unit(n0);
+   V s0=unit(cross(n0,fa));
+   // Forearm pronation/supination roll around forearm axis fa.
+   float roll=clamp(ms.armPro,-.35f,.35f)*wPose;
+   V nR=unit(n0*cosf(roll)+s0*sinf(roll));
+   V sR=unit(cross(nR,fa));
+   // Lagged wrist ulnar/radial deviation & flexion/extension strictly within anatomical limits.
+   // Negative dev at rest lets gravity softly drape the hand downward toward her shawl instead of poking forward.
+   float restDrop=-.24f*lowerU-.10f*(1.f-raiseU);
+   float dev=clamp(ms.wristUln,-.38f,.38f)*wPose+restDrop;
+   float flex=clamp(ms.wristFlx,-.30f,.42f)+.06f*lowerU;
+   V along1=unit(fa*cosf(dev)+sR*sinf(dev));
+   V s1=unit(sR*cosf(dev)-fa*sinf(dev));
+   V along=unit(along1*cosf(flex)-nR*sinf(flex));
+   V n1=unit(nR*cosf(flex)+along1*sinf(flex));
+   V side=unit(cross(n1,along));
+   // Relaxed organic curl & gentle index->pinky cascade (no pinky hook, no stiff stop-sign).
+   float tired=S(15.0f,23.0f,cue);
+   float curl=.31f-.15f*wPose+.05f*tired*wPose+.12f*lowerU+.06f*grip;
+   float spread=.17f+.23f*wPose*(1.f-.30f*tired)+.03f*lowerU;
+   float fw=ms.fingerWave,fl=ms.fingerLag;
+   float f0=-.03f*wPose+.035f*fw;
+   float f1=-.01f*wPose+.045f*mix(fw,fl,.35f);
+   float f2=+.015f*wPose+.055f*mix(fw,fl,.70f);
+   float f3=+.035f*wPose+.065f*fl;
+   hand(wrist,along,side,curl,spread,sienna*.919f,.909f,false,true,0.f,fa,f0,f1,f2,f3,ms.thumbOpp*.75f);
   }
  }
 }
