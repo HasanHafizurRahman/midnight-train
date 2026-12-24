@@ -49,7 +49,8 @@ void direct(float t){
    float fov=mix(v.start.lens,v.end.lens,w);
    if(shotid==13){from.z=carZ+hero+.126f;from.y+=.004f*sinf(14.f*t)+.0029f*cosf(33.201f*t);from.x+=.009f*cosf(4.157f*t);}
    cam.aim(from,to,fov,0,v.iris);
-   if(shotid==10||shotid==13)cam.focus=dot(cam.fw,V(2.574f,2.244f,1.68f)-from);
+   if(shotid==10)cam.focus=dot(cam.fw,V(6.027f,3.871f,3.56f)-from);
+   else if(shotid==13)cam.focus=dot(cam.fw,V(2.574f,2.244f,1.68f)-from);
    exposure=v.exposure;
    return;
  }

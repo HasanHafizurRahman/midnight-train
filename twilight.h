@@ -6,6 +6,11 @@ void fogVolumes(){
  Picture flux,tauMap;flux.reset(w,h);tauMap.reset(w,h);
  bool book=shotid==15||shotid==16;
  float time=playhead;
+ float postDep=S(19.5f,29.0f,time);
+ V postCool=mix(W,V(.82f,.92f,1.08f),postDep);
+ V postColdPool=mix(W,V(.88f,.97f,1.10f),postDep);
+ float warmScatterFade=1.f-.12f*postDep;
+ float warmFade=1.f-.16f*postDep;
  float veil=1.129f+.306f*(book?1.f:0.f)+.21f*S(14.f,21.f,time)+.073f*cosf(.69f*time);
  #pragma omp parallel for schedule(dynamic,5)
  for(int j=0;j<h;j++)for(int i=0;i<w;i++){
@@ -48,17 +53,18 @@ void fogVolumes(){
     color*=.952f-outside*.264f;
     color+=V(.023f,.031f,.041f)*(outside*low*(fog-.47f));
    }
+   color=color*postCool;
    // Amber pools under each hanging light; cold blue pools across the lines.
    float warmCol=0;
    if(p.x>.44f && p.x<8.f && q<4.72f){
     float sep=4.35f-q,cone=.256f+max(0.f,sep)*.603f;
     float d2=sq(p.x-3.405f)+sq(lane);
     warmCol=expf(-1.29f*d2/sq(cone))/(.71f+sq(sep)*.231f);
-    color+=V(1,.476f,.146f)*((1.f-.28f*S(21.2f,22.9f,time))*1.475f*warmCol*scatter+.183f/(1.38f+d2+sep*sep));
+    color+=V(1,.476f,.146f)*((1.f-.28f*S(21.2f,22.9f,time))*warmScatterFade*1.475f*warmCol*scatter+(.183f*warmFade)/(1.38f+d2+sep*sep));
    }
    if(p.x<1.989f){
     float d2=sq(p.x+5.624f)+sq(lane-1.64f);
-    color+=V(.143f,.283f,.391f)*expf(-d2*.068f)*(.489f+.46f*low);
+    color+=V(.143f,.283f,.391f)*postColdPool*(expf(-d2*.068f)*(.489f+.46f*low));
    }
    if(p.z<carZ-engineLen && coach>0 && p.x>1.24f&&p.x<4.85f){
     float e=expf(-sq((p.x-1.446f)*.799f)-sq((q-2.37f)*.878f));
@@ -68,9 +74,11 @@ void fogVolumes(){
     float r=sq(abs(p.x)-.99f)+sq(q-1.89f);
     color+=crimson*(1.88f*expf(-r*.956f)/(.684f+sq(coach)*.386f));
    }
-   if(p.x>3.6f){float g2=sq(p.x-5.23f)+sq(q-2.57f)+sq(p.z-11.61f)*.45f;color+=fire*(3.418f*stallLight()/(1+g2*g2));} if(shotid==14){density*=.684f;if(q>4.3f)density*=.67f;} 
-   V beams=V(.02f,.061f,.104f)*low*(.0012f+roll*.067f)*outside;
-   beams+=V(1,.455,.123)*(.0253f*warmCol*scatter*(.218f+.765f*bank));
+   if(p.x>3.6f){float g2=sq(p.x-5.23f)+sq(q-2.57f)+sq(p.z-11.61f)*.45f;color+=fire*(3.418f*stallLight()/(1+g2*g2));} if(shotid==14){density*=.684f;if(q>4.3f)density*=.67f;}
+   float postDepDens=1.f+postDep*(.12f+.05f*S(12.f,45.f,dist));
+   density*=postDepDens;
+   V beams=V(.02f,.061f,.104f)*postCool*(low*(.0012f+roll*.067f)*outside);
+   beams+=V(1,.455,.123)*(.0253f*warmCol*scatter*(.218f+.765f*bank)*warmFade);
    study::step(out,transmit,density,color*density+beams,step);
    if(transmit<.019f)break;
   }

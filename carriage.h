@@ -66,8 +66,24 @@ void passengerWindow(int n,int a,float z,int j){
  };
  // Deep vestibule walls, cream bulkheads and leather headrests beneath warm strip lights.
  float q=front?1.13f:(.571f+.506f*rnm(987*n+114*j+73*a));
- if(!front&&(n*7+j*53)%5==0)q*=.439;
- auto interior=[&](int color,float l=1.f){return M(rgb(color)*(q*l),CABIN);};
+ V qTint=W;
+ bool nearHero=n==coaches-2 && a==1 && abs(j)<=1;
+ uint wSeed=uint(n*97+(j+16)*131+(a>0?17:53)+19940);
+ bool hasPass=!front && rnm(wSeed*19u+7u)<.60f;
+ if(!front){
+   bool dim1=(n*7+j*53)%5==0;
+   float dimRoll=rnm(wSeed*31u+13u);
+   if(!nearHero && dimRoll<.22f){
+     // Very dim blue-amber sleeping compartment (cancels part of CABIN warm multiply).
+     q*=.18f+.16f*rnm(wSeed*47u+19u);
+     qTint=V(.46f,.78f,1.75f);
+   }else if(dim1){
+     q*=.439f;
+     qTint=V(.94f,.95f,1.02f);
+   }
+   if(nearHero && q<.56f)q=.56f;
+ }
+ auto interior=[&](int color,float l=1.f){return M(rgb(color)*qTint*(q*l),CABIN);};
  boxat(.273,0,0,1.602,1.192,.055,interior(0xfcd7a3));
  for(int k:{1,-1}){
    boxat(.772,0,k*.788,.028,1.19,1.10,interior(0xd4ae84,.85));
@@ -75,7 +91,8 @@ void passengerWindow(int n,int a,float z,int j){
    boxat(1.219,0,k*.66,.38,1.14,.021,interior(0xb38c67,.63));
  }
  boxat(.75,.479,0,1.524,.058,1.057,interior(0xffdfb5));
- boxat(.88,.429,0,1.32,.029,.118,M(V(2.37,1.654,.914)*q,EMIT));
+ float emitQ=qTint.z>1.1f?q*.55f:q;
+ boxat(.88,.429,0,1.32,.029,.118,M(V(2.37,1.654,.914)*qTint*emitQ,EMIT));
  boxat(.31,.088,.356,.016,.746,.021,interior(0xaa8060));
  boxat(.315,.118,.338,.012,.786,.021,interior(0xffe0be));
  boxat(.324,.067,.267,.054,.114,.033,interior(0x604438));
@@ -86,9 +103,11 @@ void passengerWindow(int n,int a,float z,int j){
  boxat(.729,.24,-.479,.471,.014,.018,interior(0xe8ddb5));
  boxat(.63,-.222,-.169,.433,.416,.094,interior(0x776555));
  if(fine){
-  boxat(.738,-.224,-.15,.392,.357,.204,interior(0x605248));
-  oval({.74f*a,gy-.077f,z-.153f},{.113,.065,.197},interior(0x75675a),12,6);
-  boxat(.804,-.14,-.151,.331,.161,.103,interior(0x9b8467));
+  boxat(.738,hasPass?-.264f:-.224f,-.15,.392,hasPass?.277f:.357f,.204,interior(0x605248));
+  if(!hasPass){
+   oval({.74f*a,gy-.077f,z-.153f},{.113,.065,.197},interior(0x75675a),12,6);
+   boxat(.804,-.14,-.151,.331,.161,.103,interior(0x9b8467));
+  }
   boxat(.93,-.306,.458,.266,.368,.089,interior(0x4b423b));
   for(int k=0;k<3;k++)boxat(.356,.265,.031,.208,.011,.035,interior(0x91674c));
   for(int k:{-1,1}){
@@ -101,11 +120,13 @@ void passengerWindow(int n,int a,float z,int j){
    float rr=rnm(327+j*53+317*n);
    float x=1.043+.051*rr, zz=-.386+.14*rr, y=-.184-.034*rr;
    if(sign<0)zz-=.136;
-   M leather=interior(j%2?0x63615a:0x73624c,.926);
-   boxat(x,y-.112f,zz,.101,.325,.328,leather);
-   oval({a*x,gy+y+.013f,z+zz},{.166,.094,.059},leather,18,9);
-   boxat(x,y+.001f,zz+.048,.011,.089,.256,interior(0x968775,.71));
-   boxat(x,y+.033f,zz+.056,.005,.005,.27,interior(0xbea988,.96));
+   if(!hasPass){
+    M leather=interior(j%2?0x63615a:0x73624c,.926);
+    boxat(x,y-.112f,zz,.101,.325,.328,leather);
+    oval({a*x,gy+y+.013f,z+zz},{.166,.094,.059},leather,18,9);
+    boxat(x,y+.001f,zz+.048,.011,.089,.256,interior(0x968775,.71));
+    boxat(x,y+.033f,zz+.056,.005,.005,.27,interior(0xbea988,.96));
+   }
    boxat(.991,.182,-.727,.022,.121,.071,interior(0x9e8368));
    boxat(1.009,.183,-.709,.021,.056,.047,interior(0x4c3023));
    boxat(1.083,.018,-.753,.024,.791,.025,interior(0x916c52));
@@ -117,6 +138,95 @@ void passengerWindow(int n,int a,float z,int j){
     boxat(1.055,.131,-.664,.118,.093,.274,interior(0x9e5943));
     boxat(1.062,.137,-.602,.011,.083,.261,interior(0xbb6545));
     boxat(1.152,.136,-.601,.017,.109,.018,interior(0x6b3521));
+   }
+ }
+ if(hasPass){
+   // Anonymous warm-backlit seated silhouettes on the bay benches (u ~ -0.36 or +0.36),
+   // x in [0.97, 1.17], safely clear of reveal 1.212 and legible at oblique platform angles.
+   int pose=int(rnm(wSeed*73u+29u)*4.f)&3;
+   float h1=rnm(wSeed*41u+3u),h2=rnm(wSeed*59u+11u),h3=rnm(wSeed*83u+23u);
+   float side=(j&1)?-1.f:1.f;
+   float dy=-.018f+.038f*h2;
+   int nSide=fine?7:6,hSide=fine?8:7,hRow=fine?4:3;
+   static constexpr int coatHex[5]={0x1e1d20,0x22293d,0x2e211a,0x242a21,0x2a1f25};
+   static constexpr int shawlHex[5]={0x3c1b1e,0x423226,0x273245,0x34312b,0x3b2a24};
+   M coat=interior(coatHex[int(h1*5.f)%5],.86f);
+   M shawl=interior(shawlHex[int(h2*5.f)%5],.90f);
+   M headM=interior(h3>.5f?0x1b1412:0x231a16,.80f);
+   M bagM=interior(h3>.5f?0x362e26:0x262b31,.88f);
+   auto pOval=[&](float x,float y,float u,V d,float rx,float rz,M m,int sides,int rows){
+     int k=b->pt.size();
+     float cx=cosf(rx),sx=sinf(rx),cz=cosf(a*rz),sz=sinf(a*rz);
+     auto rot2=[&](V v){
+       v=V(v.x,v.y*cx-v.z*sx,v.y*sx+v.z*cx);
+       return V(v.x*cz-v.y*sz,v.x*sz+v.y*cz,v.z);
+     };
+     V ctr(a*x,gy+y,z+u);
+     for(int ri=0;ri<=rows;ri++){
+       float th=ri*pi/rows,st=sinf(th),ct=cosf(th);
+       for(int ci=0;ci<sides;ci++){
+         float ph=ci*tau/sides;
+         V nr(cosf(ph)*st,ct,sinf(ph)*st);
+         V hv=rot2(nr*d);
+         V nn=unit(rot2(V(nr.x/d.x,nr.y/d.y,nr.z/d.z)));
+         b->point({ctr+hv,nn});
+       }
+     }
+     for(int ri=0;ri<rows;ri++)for(int ci=0;ci<sides;ci++){
+       int c0=k+ri*sides+ci,c1=k+ri*sides+(ci+1)%sides;
+       if(ri)b->tri(c0,c1,c0+sides,m);
+       if(ri<rows-1)b->tri(c0+sides,c1,c1+sides,m);
+     }
+   };
+   auto pRod=[&](float x1,float y1,float u1,float x2,float y2,float u2,float r1,float r2,M m,int sides=5){
+     rod(V(a*x1,gy+y1,z+u1),V(a*x2,gy+y2,z+u2),r1,m,sides,r2,false);
+   };
+   if(pose==0){
+     // Asleep leaning gently against the bay side with head softly tilted.
+     float uB=side>0?.34f+.06f*h1:-.32f-.05f*h1;
+     float xB=1.06f+.02f*h2;
+     float ln=side;
+     pOval(xB,-.21f+dy,uB,{.080f,.172f,.126f},ln*.08f,.02f,coat,nSide,3);
+     pOval(xB+.004f,-.062f+dy,uB+ln*.010f,{.084f,.058f,.140f},ln*.07f,.01f,shawl,nSide,3);
+     pRod(xB,-.045f+dy,uB+ln*.014f,xB+.004f,.042f+dy,uB+ln*.028f,.040f,.035f,headM,5);
+     pOval(xB+.004f,.086f+dy,uB+ln*.040f,{.068f,.084f,.074f},ln*(.22f+.12f*h2),-.02f,headM,hSide,hRow);
+     if(h3>.60f)pOval(xB+.004f,.128f+dy,uB+ln*.056f,{.062f,.040f,.070f},ln*.24f,0,shawl,6,3);
+   }else if(pose==1){
+     // Hunched silhouette wrapped in a shawl looking down toward a lap bag.
+     float uB=side>0?.37f+.04f*h1:-.34f-.04f*h1;
+     float xB=1.065f+.015f*h2;
+     float fDir=-side;
+     pOval(xB,-.20f+dy,uB,{.082f,.172f,.130f},fDir*.14f,-.02f,coat,nSide,3);
+     pOval(xB+.004f,-.058f+dy,uB+fDir*.018f,{.086f,.064f,.140f},fDir*.18f,-.02f,shawl,nSide,3);
+     pRod(xB+.004f,-.035f+dy,uB+fDir*.036f,xB+.006f,.035f+dy,uB+fDir*.062f,.040f,.035f,headM,5);
+     pOval(xB+.008f,.068f+dy,uB+fDir*.076f,{.068f,.082f,.076f},fDir*.30f,-.03f,headM,hSide,hRow);
+     boxat(xB-.015f,-.31f,uB+fDir*.155f,.14f,.11f,.12f,bagM);
+   }else if(pose==2){
+     // Pair of seated silhouettes facing each other across the bay.
+     M coatR=interior(coatHex[int(h3*5.f)%5],.86f);
+     M shawlR=interior(shawlHex[(int(h1*5.f)+2)%5],.90f);
+     M headR=interior(h2>.5f?0x1b1412:0x231a16,.80f);
+     float dy2=-.028f+.036f*h3;
+     float uL=-.34f-.04f*h1,xL=1.065f+.015f*h2;
+     float uR=.34f+.04f*h2,xR=1.065f+.015f*h1;
+     pOval(xL,-.20f+dy,uL,{.078f,.168f,.102f},.07f,0,coat,6,3);
+     pOval(xL,-.056f+dy,uL+.010f,{.084f,.054f,.112f},.09f,0,shawl,6,3);
+     pRod(xL,-.035f+dy,uL+.016f,xL,.042f+dy,uL+.028f,.038f,.034f,headM,5);
+     pOval(xL,.084f+dy,uL+.034f,{.066f,.082f,.074f},.14f+.08f*h3,0,headM,6,3);
+     pOval(xR,-.21f+dy2,uR,{.078f,.162f,.100f},-.08f,0,coatR,6,3);
+     pOval(xR,-.066f+dy2,uR-.010f,{.084f,.054f,.110f},-.10f,0,shawlR,6,3);
+     pRod(xR,-.045f+dy2,uR-.016f,xR,.030f+dy2,uR-.028f,.038f,.034f,headR,5);
+     pOval(xR,.070f+dy2,uR-.036f,{.066f,.080f,.074f},-.16f,0,headR,6,3);
+   }else{
+     // Lone silhouette gazing dimly past the frame edge, bedroll on the rack.
+     float uB=side>0?.33f+.05f*h1:-.31f-.05f*h1;
+     float xB=1.065f+.015f*h2;
+     float gDir=side;
+     pOval(xB,-.20f+dy,uB,{.080f,.172f,.120f},-gDir*.04f,.02f,coat,nSide,3);
+     pOval(xB+.004f,-.054f+dy,uB+gDir*.008f,{.084f,.048f,.118f},gDir*.04f,0,shawl,6,3);
+     pRod(xB,-.035f+dy,uB+gDir*.010f,xB+.006f,.044f+dy,uB+gDir*.022f,.040f,.035f,headM,5);
+     pOval(xB+.008f,.088f+dy,uB+gDir*.028f,{.066f,.084f,.076f},gDir*.14f,-.02f,headM,hSide,hRow);
+     pRod(.66f,.275f,-.44f,.66f,.275f,-.20f,.055f,.053f,bagM,6);
    }
  }
  if(front){
